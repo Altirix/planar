@@ -1,5 +1,6 @@
 {
   "name": "Macros", "api": 1, "icon": "macro", "style": "style.css",
   "panels": { "main": { "sizes": [[3, 3], [3, 4], [3, 6], [6, 3], [6, 4], [3, 8], [6, 6], [12, 3]] } },
+  "pages": { "all": { "name": "Macros" } },
   "settings": { "groups": [], "names": {}, "hidden": ["PAUSE", "RESUME", "CANCEL_PRINT", "PRINT_START", "PRINT_END", "START_PRINT", "END_PRINT", "M600"], "whilePrinting": [] }
 }
