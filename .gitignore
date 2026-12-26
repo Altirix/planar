@@ -1,0 +1,6 @@
+dist/
+result
+result-*
+__pycache__/
+design/project/*
+!design/project/canvas.json

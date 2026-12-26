@@ -1,0 +1,14 @@
+/* Only what the grid and the Stop button need. The look follows when the design is settled. */
+*{box-sizing:border-box}
+body{margin:0;height:100dvh;display:grid;grid-template:auto auto minmax(0,1fr)/minmax(0,1fr);font:14px/20px ui-monospace,monospace}
+header{display:flex;gap:16px;align-items:center;padding:8px 12px}
+#printers,#pages,#tabs{display:flex;gap:12px;overflow-x:auto}
+#pages{padding:0 12px 8px}
+#state{margin:0 auto 0 0;white-space:pre-line}
+a[aria-current]{font-weight:700}
+#view{min-height:0;padding:0 12px 12px}
+#view.grid{display:grid;grid-template:repeat(12,minmax(0,1fr))/repeat(12,minmax(0,1fr));gap:12px}
+#view.phone{display:grid;grid-template-rows:minmax(0,1fr) auto;gap:8px}
+.panel{container:panel/size;min-width:0;min-height:0;overflow:hidden;border:1px solid #8886;border-radius:4px}
+.module{height:100%}
+.stopped{height:100%;display:grid;place-content:center;justify-items:center;gap:8px}

@@ -1,0 +1,1 @@
+{ "name": "Lanes", "api": 1, "needs": { "any": ["mmu", "AFC"] }, "panels": { "main": { "sizes": [[6, 4]] } }, "pages": { "list": { "name": "Lanes" } } }
