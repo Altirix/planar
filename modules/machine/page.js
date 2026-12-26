@@ -133,6 +133,13 @@ export function show(el, planar) {
         const r = await planar.call('printer.query_endstops.status')
         ends.replaceChildren(...Object.entries(r).map(([n, v]) => pill(motor(n), v === 'TRIGGERED', ['pressed', 'open'])))
     }
+    // Reading them waits for all moves, so never by itself during a print. Whether one runs is not known at first.
+    let read = false
+    planar.watch({ print_stats: ['state'] }, ({ print_stats: p }) => {
+        if (read || !p?.state) return
+        read = true
+        if (!planar.printing && planar.has('query_endstops')) endstops().catch(() => {})
+    })
     let seen = ''
     planar.watch({ 'filament_switch_sensor *': null, 'filament_motion_sensor *': null, 'gcode_button *': ['state'] }, (s) => {
         const l = Object.entries(s).filter(([o]) => /^(filament_(switch|motion)_sensor|gcode_button) /.test(o))
@@ -179,8 +186,6 @@ export function show(el, planar) {
         planar.config().then((c) => {
             for (const [n, v] of Object.entries(c)) if (v?.sensor_type === 'temperature_mcu') { const o = planar.objects.find((x) => x.toLowerCase() === n); warmth[!v.sensor_mcu || v.sensor_mcu === 'mcu' ? 'mcu' : 'mcu ' + v.sensor_mcu] = o }
         }).catch(() => {})
-        // Reading the endstops waits for all moves, so never by itself during a print.
-        if (!planar.printing && planar.has('query_endstops')) endstops().catch(() => {})
     }
     check.hidden = !planar.has('query_endstops')
     start(); again()
