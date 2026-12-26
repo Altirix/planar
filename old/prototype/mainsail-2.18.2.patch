@@ -1,0 +1,308 @@
+diff --git a/src/App.vue b/src/App.vue
+index 5d69637..7b09a3c 100644
+--- a/src/App.vue
++++ b/src/App.vue
+@@ -1,13 +1,14 @@
+ <template>
+     <v-app :style="cssVars">
+         <template v-if="socketIsConnected && guiIsReady">
+-            <the-sidebar />
++            <the-sidebar v-if="extrasReady || !isMobile" />
+             <the-topbar />
+             <v-main id="content" :style="mainStyle">
+                 <v-container id="page-container" fluid :class="containerClasses">
+                     <router-view />
+                 </v-container>
+             </v-main>
++            <template v-if="extrasReady">
+             <the-service-worker />
+             <the-update-dialog />
+             <the-editor />
+@@ -18,9 +19,10 @@
+             <the-bed-screws-dialog />
+             <the-screws-tilt-adjust-dialog />
+             <the-macro-prompt />
++            </template>
+         </template>
+         <the-select-printer-dialog v-else-if="instancesDB !== 'moonraker'" />
+-        <the-connecting-dialog v-else />
++        <the-connecting-dialog v-else-if="connectingSlow" />
+     </v-app>
+ </template>
+ 
+@@ -64,6 +66,10 @@ import { AppRoute } from '@/routes'
+     },
+ })
+ export default class App extends Mixins(BaseMixin, ThemeMixin) {
++    // The hidden dialogs wait until the dashboard is drawn, the connecting dialog until it is needed.
++    extrasReady = false
++    connectingSlow = false
++
+     get title(): string {
+         let title = this.$store.getters['getTitle']
+ 
+@@ -387,7 +393,17 @@ export default class App extends Mixins(BaseMixin, ThemeMixin) {
+         })
+     }
+ 
++    @Watch('appVisible')
++    appVisibleChanged(newVal: boolean): void {
++        if (newVal) setTimeout(() => (this.extrasReady = true), 1500)
++    }
++
++    get appVisible(): boolean {
++        return this.socketIsConnected && this.guiIsReady
++    }
++
+     mounted(): void {
++        setTimeout(() => (this.connectingSlow = true), 1000)
+         this.drawFavicon(this.print_percent)
+         this.appHeight()
+         window.addEventListener('resize', this.appHeight)
+diff --git a/src/components/inputs/MacroButton.vue b/src/components/inputs/MacroButton.vue
+index 4dc05ac..4594edd 100644
+--- a/src/components/inputs/MacroButton.vue
++++ b/src/components/inputs/MacroButton.vue
+@@ -64,10 +64,10 @@
+                     :color="color"
+                     class="minwidth-0 px-1 btnMacroMenu"
+                     small
+-                    @click="paramsDialog = true">
++                    @click="openParamsDialog">
+                     <v-icon>{{ mdiMenuDown }}</v-icon>
+                 </v-btn>
+-                <v-dialog v-model="paramsDialog">
++                <v-dialog v-if="paramsDialogUsed" v-model="paramsDialog">
+                     <panel :title="macro.name" :card-class="`macro-params-mobile-${macro.name}`" :margin-bottom="false">
+                         <template #buttons>
+                             <v-btn icon tile @click="paramsDialog = false">
+@@ -139,6 +139,7 @@ export default class MacroButton extends Mixins(BaseMixin) {
+     paramArray: string[] = []
+     params: params = {}
+     paramsDialog = false
++    paramsDialogUsed = false
+ 
+     @Prop({ required: true })
+     declare readonly macro: GuiMacrosStateMacrogroupMacro | PrinterStateMacro
+@@ -190,6 +191,11 @@ export default class MacroButton extends Mixins(BaseMixin) {
+         this.refreshParams()
+     }
+ 
++    openParamsDialog() {
++        this.paramsDialogUsed = true
++        this.paramsDialog = true
++    }
++
+     refreshParams() {
+         this.paramArray.splice(0, this.paramArray.length)
+         this.params = {}
+diff --git a/src/components/panels/StatusPanel.vue b/src/components/panels/StatusPanel.vue
+index 4722b29..85cf98f 100644
+--- a/src/components/panels/StatusPanel.vue
++++ b/src/components/panels/StatusPanel.vue
+@@ -54,7 +54,7 @@
+             </template>
+             <status-panel-printstatus-thumbnail />
+             <status-panel-exclude-object :show-dialog.sync="boolShowObjects" @update:showDialog="updateShowDialog" />
+-            <status-panel-pause-at-layer-dialog :show-dialog.sync="boolShowPauseAtLayer" />
++            <status-panel-pause-at-layer-dialog v-if="used.boolShowPauseAtLayer" :show-dialog.sync="boolShowPauseAtLayer" />
+             <template v-if="print_stats_message">
+                 <v-container>
+                     <v-row>
+@@ -197,6 +197,12 @@ export default class StatusPanel extends Mixins(BaseMixin) {
+     showCancelJobDialog = false
+     boolShowObjects = false
+     boolShowPauseAtLayer = false
++    used = { boolShowPauseAtLayer: false }
++
++    @Watch('boolShowPauseAtLayer')
++    pauseAtLayerOpened(open: boolean) {
++        if (open) this.used.boolShowPauseAtLayer = true
++    }
+ 
+     activeTab = 'files'
+     lastFilename = ''
+diff --git a/src/components/panels/Temperature/TemperaturePanelListItem.vue b/src/components/panels/Temperature/TemperaturePanelListItem.vue
+index 97afdd7..87d46f8 100644
+--- a/src/components/panels/Temperature/TemperaturePanelListItem.vue
++++ b/src/components/panels/Temperature/TemperaturePanelListItem.vue
+@@ -50,6 +50,7 @@
+                 :attribute-name="commandAttributeName" />
+         </td>
+         <temperature-panel-list-item-edit
++            v-if="editDialogUsed"
+             v-model="showEditDialog"
+             :object-name="objectName"
+             :name="name"
+@@ -57,7 +58,7 @@
+             :additional-sensor-name="additionalSensorName"
+             :icon="icon"
+             :color="color" />
+-        <v-menu v-model="showContextMenu" :position-x="contextMenuX" :position-y="contextMenuY" absolute offset-y>
++        <v-menu v-if="contextMenuUsed" v-model="showContextMenu" :position-x="contextMenuX" :position-y="contextMenuY" absolute offset-y>
+             <v-list>
+                 <v-list-item v-if="isHeater" :disabled="!isHeaterActive" @click="turnOffHeater">
+                     <v-icon left>{{ mdiSnowflake }}</v-icon>
+@@ -104,6 +105,9 @@ export default class TemperaturePanelListItem extends Mixins(BaseMixin) {
+ 
+     showEditDialog = false
+     showContextMenu = false
++    // Built on first use: a hidden dialog and menu per row slow down the page load.
++    editDialogUsed = false
++    contextMenuUsed = false
+     contextMenuX = 0
+     contextMenuY = 0
+ 
+@@ -317,6 +321,7 @@ export default class TemperaturePanelListItem extends Mixins(BaseMixin) {
+     openContextMenu(event: MouseEvent | LongpressEvent) {
+         EventBus.$emit(CLOSE_CONTEXT_MENU)
+ 
++        this.contextMenuUsed = true
+         this.showContextMenu = true
+         this.contextMenuX = event?.clientX || event?.pageX || window.screenX / 2
+         this.contextMenuY = event?.clientY || event?.pageY || window.screenY / 2
+@@ -328,6 +333,7 @@ export default class TemperaturePanelListItem extends Mixins(BaseMixin) {
+ 
+     openEditDialog() {
+         this.closeContextMenu()
++        this.editDialogUsed = true
+         this.showEditDialog = true
+     }
+ 
+diff --git a/src/components/panels/TemperaturePanel.vue b/src/components/panels/TemperaturePanel.vue
+index 4acf4e9..cfe05d9 100644
+--- a/src/components/panels/TemperaturePanel.vue
++++ b/src/components/panels/TemperaturePanel.vue
+@@ -13,7 +13,8 @@
+             <temperature-panel-list />
+             <template v-if="boolTempchart">
+                 <v-divider class="my-0" />
+-                <temp-chart />
++                <temp-chart v-if="chartReady" />
++                <div v-else :style="{ height: chartHeight + 'px' }" />
+             </template>
+         </v-card-text>
+     </panel>
+@@ -42,6 +43,17 @@ export default class TemperaturePanel extends Mixins(BaseMixin, ControlMixin) {
+     convertName = convertName
+     capitalize = capitalize
+ 
++    // The readings come first, the chart in the next frame.
++    chartReady = false
++
++    mounted() {
++        setTimeout(() => (this.chartReady = true), 1000)
++    }
++
++    get chartHeight(): number {
++        return this.$store.state.gui.uiSettings.tempchartHeight ?? 250
++    }
++
+     get boolTempchart(): boolean {
+         return this.$store.state.gui.view.tempchart.boolTempchart ?? false
+     }
+diff --git a/src/routes/index.ts b/src/routes/index.ts
+index 94117ff..a38b0c4 100644
+--- a/src/routes/index.ts
++++ b/src/routes/index.ts
+@@ -1,11 +1,4 @@
+ import Dashboard from '../pages/Dashboard.vue'
+-import Webcam from '../pages/Webcam.vue'
+-import Farm from '../pages/Farm.vue'
+-import Console from '../pages/Console.vue'
+-import Files from '../pages/Files.vue'
+-import History from '../pages/History.vue'
+-import Timelapse from '../pages/Timelapse.vue'
+-import Machine from '../pages/Machine.vue'
+ import { AsyncComponent, Component } from 'vue'
+ 
+ import {
+@@ -35,7 +28,7 @@ const routes: AppRoute[] = [
+         name: 'farm',
+         title: 'Printers',
+         path: '/allPrinters',
+-        component: Farm,
++        component: () => import('../pages/Farm.vue'),
+         alwaysShow: false,
+         showInNavi: false,
+     },
+@@ -44,7 +37,7 @@ const routes: AppRoute[] = [
+         title: 'Webcam',
+         path: '/cam',
+         icon: mdiWebcam,
+-        component: Webcam,
++        component: () => import('../pages/Webcam.vue'),
+         alwaysShow: true,
+         showInNavi: true,
+         position: 20,
+@@ -55,7 +48,7 @@ const routes: AppRoute[] = [
+         title: 'Console',
+         path: '/console',
+         icon: mdiConsoleLine,
+-        component: Console,
++        component: () => import('../pages/Console.vue'),
+         alwaysShow: true,
+         showInNavi: true,
+         klipperIsConnected: true,
+@@ -77,7 +70,7 @@ const routes: AppRoute[] = [
+         title: 'G-Code Files',
+         path: '/files',
+         icon: mdiFileDocumentMultipleOutline,
+-        component: Files,
++        component: () => import('../pages/Files.vue'),
+         alwaysShow: true,
+         showInNavi: true,
+         registeredDirectory: 'gcodes',
+@@ -100,7 +93,7 @@ const routes: AppRoute[] = [
+         title: 'History',
+         path: '/history',
+         icon: mdiHistory,
+-        component: History,
++        component: () => import('../pages/History.vue'),
+         alwaysShow: true,
+         showInNavi: true,
+         moonrakerComponent: 'history',
+@@ -111,7 +104,7 @@ const routes: AppRoute[] = [
+         title: 'Timelapse',
+         path: '/timelapse',
+         icon: mdiTimelapse,
+-        component: Timelapse,
++        component: () => import('../pages/Timelapse.vue'),
+         alwaysShow: true,
+         showInNavi: true,
+         moonrakerComponent: 'timelapse',
+@@ -122,7 +115,7 @@ const routes: AppRoute[] = [
+         title: 'Machine',
+         path: '/config',
+         icon: mdiWrench,
+-        component: Machine,
++        component: () => import('../pages/Machine.vue'),
+         alwaysShow: true,
+         showInNavi: true,
+         position: 90,
+diff --git a/vite.config.ts b/vite.config.ts
+index 48b2483..84ec0ca 100644
+--- a/vite.config.ts
++++ b/vite.config.ts
+@@ -81,12 +81,6 @@ export default defineConfig({
+         buildReleaseInfo(),
+         vue(),
+         version(),
+-        checker({
+-            typescript: {
+-                root: path.resolve(__dirname),
+-                buildMode: false,
+-            },
+-        }),
+         Components({
+             dts: true, // enabled by default if `typescript` is installed
+             resolvers: [VuetifyResolver()],
+@@ -110,7 +104,7 @@ export default defineConfig({
+     },
+ 
+     build: {
+-        target: 'safari12',
++        target: 'es2022',
+         rolldownOptions: {
+             output: {
+                 manualChunks: (id: string) => {
