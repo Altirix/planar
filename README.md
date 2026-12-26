@@ -5,10 +5,9 @@ Moonraker and replaces Mainsail and Fluidd. There is no config editor and no upd
 
 **State:** these work: the print page with camera, tools, heat, macros, move, fans, height, limits and console, files with
 the queue, bed mesh and tuning, history, the machine page with the way of saved values to git, the questions Klipper
-asks, all printers on one page, changing the layout, and filament units with Happy Hare or AFC. Still to come, drawn in
-`design/`: continuing a print. Tested in Chromium with a made-up Moonraker that
-answers like a real one, and in the simulator with real Klipper. Not on a printer yet, not with a real filament unit,
-and not in Safari or Firefox.
+asks, all printers on one page, changing the layout, filament units with Happy Hare or AFC, and going on with a print
+after a crash. Tested in Chromium with a made-up Moonraker that answers like a real one, and in the simulator with real
+Klipper. Not on a printer yet, not with a real filament unit, and not in Safari or Firefox.
 
 ```sh
 node build.js planar.json dist   # Node 22, no packages to install. planar.json here is an example
@@ -37,6 +36,12 @@ Serve `index.html` with `no-cache`, and `assets/` as immutable: its folder is na
 `modules/lanes` is off unless the printer has Happy Hare (`mmu`) or AFC. Its panel is in no start layout, so put
 `lanes.main` into the layouts of that printer, or add it on the page. `modules/lanes/model.js` turns both into one
 picture, and is the place for a third kind. `modules/spools` picks a spool from Spoolman.
+
+## After a crash
+
+`modules/continue` offers to go on with a print that did not end. It needs the commands `CONTINUE_AT`, `CONTINUE_PLACE`
+and `CONTINUE_PRINT` of klipper-config, and shows nothing without them. It heats, homes only X and Y, and asks for the
+height with a sheet of paper, as the bed can't be probed with a print on it.
 
 ## Saved values and git
 

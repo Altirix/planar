@@ -107,7 +107,7 @@ export function main(el, planar) {
 
 // Pause, resume and cancel, next to the title on every page.
 export function actions(planar, el) {
-    const { button, ask } = planar.ui
+    const { h, button, ask } = planar.ui
     const pause = button('Pause', () => planar.call('printer.print.pause'), { icon: 'pause', kind: 'primary' })
     const resume = button('Resume', () => planar.call('printer.print.resume'), { icon: 'play', kind: 'primary' })
     const cancel = button('', async () => {
@@ -119,12 +119,15 @@ export function actions(planar, el) {
         const file = planar.status.print_stats.filename
         if (await ask('Print it again?', { text: `${file.replace(/\.gcode$/i, '')}. Is the bed empty?`, ok: 'Print', icon: 'play' })) await planar.call('printer.print.start', { filename: file })
     }, { icon: 'past', name: 'Print the last file again' })
+    // Others put their buttons here too.
+    const mine = h('span', { style: 'display:contents' })
+    el.append(mine)
     let was = ''
     planar.watch({ print_stats: ['state', 'filename'], virtual_sdcard: ['progress'] }, ({ print_stats: p }) => {
         if (!p) return
         const show = p.state === 'printing' ? [pause, cancel] : p.state === 'paused' ? [resume, cancel] : p.filename ? [again] : []
         const key = p.state + !!p.filename
-        if (key !== was) { was = key; el.replaceChildren(...show) }
+        if (key !== was) { was = key; mine.replaceChildren(...show) }
     })
 }
 

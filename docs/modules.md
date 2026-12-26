@@ -64,7 +64,7 @@ A module uses only its element and `planar`. It never imports the core or anothe
 | `run(gcode)`, `call(method, params)` | A G-code command, a Moonraker method. Both give a promise |
 | `on(name, fn)` | `state`, `objects`, `command`, or a notification of Moonraker by its name |
 | `slot(name, ...args)` | What others put in a slot of this module: a list of `{ module, value }` |
-| `slot('header')` | The core opens one slot itself, `header`: the filler gets an element next to the printer's name |
+| `slot('header')` | The core opens one slot itself, `header`: the filler gets an element next to the printer's name. It is shared, so add to it and don't empty it |
 | `ui` | See below |
 | `printing` | Whether a print runs or is paused. `on('printing', fn)` tells when that changes |
 | `objects`, `printer`, `url` | The names of Klipper's objects, the printer's name, the address of its web server |

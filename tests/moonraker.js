@@ -197,3 +197,22 @@ export function lanes(kind, { printing = true } = {}) {
     m.answers['server.spoolman.proxy'] = () => ({ response: [[3, 'Ocean', 'PLA', '4b8df0', 820], [5, 'Fire', 'PLA', 'e5484d', 455], [9, 'Night', 'PETG', '222222', 990]].map(([id, name, material, color_hex, remaining_weight]) => ({ id, remaining_weight, initial_weight: 1000, filament: { name, material, color_hex, vendor: { name: 'Maker' } } })), error: null })
     return m
 }
+
+// A tool changer after a power cut in the middle of a print. klipper-config's commands answer as they would.
+export function interrupted() {
+    const m = toolchanger({ printing: false }), o = m.objects, now = Date.now() / 1000
+    const heaters = { extruder: 0, extruder1: 0, extruder2: 245, heater_bed: 100 }, file = 'voron/dock_brackets_x6_ABS.gcode'
+    o.print_progress = { interrupted: { version: 1, state: 'printing', file, file_size: 1300000, position: 806000, layer: 74, total_layer: 120, tool: 2, extruder: 'extruder2', heaters, time: now - 900 }, continue: null }
+    o.heater_bed.temperature = 71; o.heater_bed.target = 0; o.extruder2.temperature = 38; o.extruder2.target = 0
+    Object.assign(o.toolhead, { axis_minimum: [0, 0, 0, 0], axis_maximum: [350, 350, 330, 0], homed_axes: '' })
+    m.answers['printer.gcode.help'] = { ...m.answers['printer.gcode.help'], CONTINUE_AT: '', CONTINUE_PLACE: '', CONTINUE_PRINT: '' }
+    m.answers['printer.gcode.script'] = ({ script }) => {
+        const n = /LAYER=(\d+)/.exec(script), pp = (v) => setTimeout(() => m.set({ print_progress: v }), 30)
+        if (script.startsWith('CONTINUE_AT')) { m.set({ print_progress: { continue: { state: 'reading' } } }); pp({ continue: m.broken ? { state: 'error', message: 'The file has changed' } : { state: 'ready', layer: n ? +n[1] + 1 : 74, total_layer: 120, position: 806000, placed: false, touch: [140, 210, 14.8], start: [150, 212, 14.8], tool: 2, extruder: 'extruder2', heaters, fans: { 'fan_generic T2_partfan': 0.6 }, mesh: 'ABS', file } }) }
+        if (/SET_HEATER/.test(script)) m.set({ heater_bed: { target: 100 }, extruder2: { target: 150 } })
+        if (script.startsWith('CONTINUE_PLACE')) m.set({ motion_report: { live_position: [140, 210, 24.8, 0] }, gcode_move: { gcode_position: [140, 210, 24.8, 0] }, print_progress: { continue: { ...m.objects.print_progress.continue, placed: true, holding: { tool: 1, extruder: 'extruder1' } } } })
+        if (/CONTINUE_PRINT|CLEAR_INT/.test(script)) pp({ interrupted: null })
+        return 'ok'
+    }
+    return m
+}
