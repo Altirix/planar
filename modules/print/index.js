@@ -1,5 +1,4 @@
 // The running print: how far, how long, where the nozzle is, and the tools. The camera comes from another module.
-import { createJob } from './job.js'
 import { bedMap } from './bed.js'
 import { partsDialog } from './parts.js'
 import { toolDock } from './tools.js'
@@ -8,7 +7,7 @@ const STATES = { standby: ['Free', 'ok'], complete: ['Done', 'ok'], cancelled: [
 
 export function main(el, planar) {
     const { h, icon, put, duration, clock } = planar.ui
-    const job = createJob(planar)
+    const job = planar.job()
     const layers = h('canvas.layers', { role: 'img' }), view = h('.view'), views = h('.views', { role: 'group', ariaLabel: 'View' })
     const big = h('b'), left = h('small'), end = h('span'), clockLine = h('.when', left, end)
     const facts = h('.facts'), alarm = h('p.alarm', { hidden: true }, icon('warn'), h('b'), h('span'))
@@ -78,7 +77,7 @@ export function main(el, planar) {
             g.layer.set(now / total, now ?? '–', total ? '/ ' + total : '')
             g.speed.set(m.live_velocity / (s.toolhead?.max_velocity || 300), Math.round(m.live_velocity ?? 0), 'mm/s')
             g.flow.set(flow / planar.settings.flow, flow.toFixed(1), 'mm³/s')
-            drawLayers(layers, now, total, job)
+            job.draw(layers)
         } else {
             const [word, kind] = STATES[p.state] ?? [p.state, '']
             big.className = kind
@@ -100,34 +99,10 @@ export function main(el, planar) {
         put(alarm.children[1], text)
         put(alarm.children[2], paused && empty.length ? 'no filament in ' + empty.map((o) => planar.ui.title(o).replace(/^filament /i, '')).join(', ') : '')
     })
-    const size = new ResizeObserver(() => { layers.drawn = ''; const { now, total } = job.layers(); if (planar.printing) drawLayers(layers, now, total, job) })
+    const size = new ResizeObserver(() => { layers.drawn = ''; if (planar.printing) job.draw(layers) })
     size.observe(layers)
     planar.onClose(() => { size.disconnect(); map.end() })
     job.on(() => { layers.drawn = '' })
-}
-
-// The core of the print: a line for each layer in the colour of what it was printed with. White is where the nozzle is.
-function drawLayers(canvas, now, total, job) {
-    const w = canvas.clientWidth, height = canvas.clientHeight
-    if (!w || !height || !total) return
-    const rows = Math.min(total, Math.floor(height / 4)), at = Math.min(rows, Math.round((now / total) * rows)), key = [w, height, rows, at, total, job.color()].join()
-    if (canvas.drawn === key) return
-    canvas.drawn = key
-    canvas.ariaLabel = `Layer ${now} of ${total}`
-    const r = devicePixelRatio || 1, c = canvas.getContext('2d'), step = height / rows
-    canvas.width = w * r
-    canvas.height = height * r
-    c.scale(r, r)
-    for (let i = 0; i < rows; i++) {
-        c.fillStyle = job.color(Math.round((i / rows) * total))
-        c.globalAlpha = i < at ? 1 : 0.22
-        // A longer line every ten layers, so a height can be counted.
-        const wide = i % 10 === 0 ? w : w * 0.82
-        c.fillRect(w - wide, height - (i + 1) * step + 1, wide, Math.max(1, step - 1.5))
-    }
-    c.globalAlpha = 1
-    c.fillStyle = '#ecede7'
-    c.fillRect(0, height - at * step - 1, w, 2)
 }
 
 // Pause, resume and cancel, next to the title on every page.

@@ -84,7 +84,7 @@ export function toolchanger({ printing = true } = {}) {
     const m = moonraker(s, {
         'server.temperature_store': store, 'server.webcams.list': { webcams: d.webcams }, 'server.files.metadata': (p) => files.find((f) => f.filename === p.filename) ?? { ...d.metadata, estimated_time: 11000 },
         'server.files.get_directory': (p) => (p.path === 'gcodes' ? { dirs: [{ dirname: 'voron_parts', modified: now }, { dirname: '.thumbs', modified: now }], files, disk_usage: { free: 6e10, total: 2.7e11, used: 1 } } : { dirs: [], files: files.slice(5, 7), disk_usage: { free: 6e10 } }),
-        'server.history.list': { count: jobs.length, jobs }, 'server.history.totals': { job_totals: { total_print_time: 2.2e6 } }, 'server.job_queue.status': queue, 'printer.gcode.help': d.help,
+        'server.history.list': (p) => { const l = jobs.filter((j) => j.start_time >= (p?.since ?? 0)); return { count: l.length, jobs: l } }, 'server.history.totals': { job_totals: { total_print_time: 2.2e6 } }, 'server.job_queue.status': queue, 'printer.gcode.help': d.help,
         'server.gcode_store': { gcode_store: [['SELECT_TOOL T=2', 'command'], ['// Selected tool 2 (tool T2)', 'response'], ['M104 T3 S150', 'command']].map(([message, type], i) => ({ message, type, time: now - 60 + i * 9 })) },
     })
     m.components = d.components
@@ -96,7 +96,7 @@ export function toolchanger({ printing = true } = {}) {
 }
 
 // Opens the built page `out` in a browser context, with the made-up printers behind it.
-export async function visit(browser, out, m, { hash = '', width = 1440, height = 810, two, init, context, scheme = 'light', camera } = {}) {
+export async function visit(browser, out, m, { hash = '', width = 1440, height = 810, two, others, init, context, scheme = 'light', camera } = {}) {
     const ctx = context ?? await browser.newContext({ viewport: { width, height }, colorScheme: scheme, deviceScaleFactor: 1 }), page = await ctx.newPage()
     page.fetched = []
     page.errors = []
@@ -105,7 +105,14 @@ export async function visit(browser, out, m, { hash = '', width = 1440, height =
     page.on('console', (e) => ['error', 'warning'].includes(e.type()) && !/Failed to load/.test(e.text()) && page.logs.push(e.text()))
     if (init) await page.addInitScript(init)
     await page.routeWebSocket('ws://one.test/websocket', m.connect)
-    if (two) await page.routeWebSocket('ws://two.test/websocket', two.connect)
+    // More printers: { two, three, ... }, each at its own address.
+    for (const [n, o] of Object.entries({ ...(two && { two }), ...others })) {
+        await page.routeWebSocket(`ws://${n}.test/websocket`, o.connect)
+        await page.route(`http://${n}.test/**`, (r) => {
+            if (new URL(r.request().url()).pathname === '/printer/emergency_stop') { o.asked.push(['http stop']); return r.fulfill({ json: {} }) }
+            return camera && r.request().url().includes('/webcam') ? r.fulfill({ body: camera, contentType: 'image/jpeg' }) : r.fulfill({ status: 404 })
+        })
+    }
     await page.route('http://one.test/**', (r) => {
         const path = new URL(r.request().url()).pathname, file = join(out, path === '/' ? 'index.html' : path)
         page.fetched.push(path.replace(/^\/assets\/\w+\//, ''))
@@ -149,5 +156,19 @@ export function busyMachine(options) {
         '/server/files/config/calibration/status.json': { version: 1, printer: 'v2-4', saves: [{ time: now - 60, commit: null, text: ['probe z_offset: 1.0 to 1.1'] }, { time: now - 90000, commit: '3f2a1c9d11', text: ['bed mesh abs saved'] }], error: null, next_try: now + 600, incoming: ['extruder pid_kp: 24.1 to 25.0'] },
         '/calibration/connection.json': { version: 1, printer: 'v2-4', host: 'loam', repo: 'someone/printers', branch: 'main', file: 'printers/v2-4/calibration.cfg', key: { title: 'loam (calibration)', public: 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMadeUpKeyForTheTestsOnlyNothingReal0000000000 loam', fingerprint: 'SHA256:madeUpFingerprintForTheTests' }, state: 'not_added', message: 'Permission denied (publickey).', checked: now - 300.5 },
     }
+    return m
+}
+
+// A printer without a toolchanger or a print, to stand next to the others.
+export function small({ state = 'standby', cameras = true } = {}) {
+    const m = toolchanger({ printing: false }), o = m.objects
+    for (const n of Object.keys(o)) if (/^tool |toolchanger|T\d|^extruder\d|chamber/.test(n)) delete o[n]
+    Object.assign(o.toolhead, { extruder: 'extruder' }); Object.assign(o.extruder, { temperature: 24, target: 0 }); Object.assign(o.heater_bed, { temperature: 23, target: 0 })
+    if (!cameras) m.answers['server.webcams.list'] = { webcams: [] }
+    if (state === 'paused') {
+        Object.assign(o.print_stats, { state, filename: 'cable_duct_long.gcode', print_duration: 5400, total_duration: 5600, info: { total_layer: 132, current_layer: 41 } }); Object.assign(o.virtual_sdcard, { progress: 0.31, file_position: 400000 })
+        Object.assign(o.extruder, { temperature: 210, target: 210 }); Object.assign(o.heater_bed, { temperature: 60, target: 60 }); o['filament_switch_sensor runout'] = { enabled: true, filament_detected: false }
+    }
+    m.answers['server.job_queue.status'] = { queued_jobs: [], queue_state: 'paused' }
     return m
 }

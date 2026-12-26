@@ -9,6 +9,7 @@ There is no second way in for our own parts, so the interface is proven by our o
 |---|---|
 | `core/link.js` | The connection to a printer: one socket, one subscription for what all open modules read, commands, errors, Stop |
 | `core/modules.js` | The loader: which modules fit this printer, when their code is fetched, what happens when one breaks |
+| `core/job.js` | What is known about the running print: progress, time left, layers, the filament of a tool |
 | `core/grid.js` | The layout: places, allowed sizes, what moves when a panel moves |
 | `core/app.js` | The frame: printers, menu, pages, saved layouts, the Stop button |
 | `core/edit.js` | Changing the layout: dragging, sizes, adding and taking off. Fetched when it is used |
@@ -40,6 +41,7 @@ A folder with a `module.json` and a script. The folder's name is the module's id
 | `panels` | What can be put on the grid, and its only sizes in columns by rows. Widths are 3, 6, 9 and 12 of 12 |
 | `pages` | An entry in the menu, with a page of its own |
 | `slots` | Places that other modules may fill, with a line on what they are for |
+| `pages.x.fleet` | `true`: a page of all printers. It stands above them in the menu, only with more than one, and brings its own Stop for each |
 | `fills` | The slots of others that this one fills, and the function that does it |
 | `settings` | The defaults. The build's config sets others, for all printers or for one |
 
@@ -57,7 +59,7 @@ A module uses only its element and `planar`. It never imports the core or anothe
 | `planar.` | What |
 |---|---|
 | `watch(names, fn)` | Calls `fn(status)` now and after each change, at most once per frame. Name the fields where you can: less to send |
-| `status`, `state`, `has(name)` | What is known now, how Klipper is, whether the printer has an object or component |
+| `status`, `state`, `message`, `has(name)` | What is known now, how Klipper is, whether the printer has an object or component |
 | `run(gcode)`, `call(method, params)` | A G-code command, a Moonraker method. Both give a promise |
 | `on(name, fn)` | `state`, `objects`, `command`, or a notification of Moonraker by its name |
 | `slot(name, ...args)` | What others put in a slot of this module: a list of `{ module, value }` |
@@ -68,6 +70,8 @@ A module uses only its element and `planar`. It never imports the core or anothe
 | `config()`, `commands()` | The settings in printer.cfg as Klipper reads them, and all commands with their help. Fetched once, when first asked for |
 | `file(path)`, `thumbnail(path, meta, min)` | The address of a print file, and of its picture |
 | `holds(tool)` | `{ color, material, spool }` from the variables of the tool's macro |
+| `job()` | The running print: `progress()`, `remaining()`, `layers()`, `tool()`, `filament(tool)`, `draw(canvas)`, `meta` |
+| `fleet` | All printers. Each has everything that is listed here, for that printer, and `current`, `short` and `stop()` |
 | `badge(page, n, why)` | How many things on a page of this module need a person. The menu shows the number |
 | `go(page)` | Opens a page like `files.all`, or the print page |
 | `slot(name, ...)` | What others put there. `slot('start', path)` asks before a print, from any module |

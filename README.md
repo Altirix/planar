@@ -5,7 +5,7 @@ Moonraker and replaces Mainsail and Fluidd. There is no config editor and no upd
 
 **State:** these work: the print page with camera, tools, heat, macros, move, fans, height, limits and console, files with
 the queue, bed mesh and tuning, history, the machine page with the way of saved values to git, the questions Klipper
-asks, and changing the layout. Still to come, drawn in `design/`: all printers on one page, lanes, continuing a print.
+asks, all printers on one page, and changing the layout. Still to come, drawn in `design/`: lanes, continuing a print.
 Tested in Chromium with a made-up Moonraker that answers like a real one, and in the simulator with real Klipper. Not on
 a printer yet, and not in Safari or Firefox.
 
@@ -46,7 +46,7 @@ own key in front of you.
 | `core/` | The core, [docs/modules.md](docs/modules.md) says how a module plugs in |
 | `modules/` | The modules that come with Planar |
 | `build.js` | Checks everything and makes the folder to serve |
-| `tests/` | Layout, build, the page in Chromium with modules that crash, the print page, 35 window sizes |
+| `tests/` | Layout, build, the page in Chromium with modules that crash, each page, eight printers, 35 window sizes |
 | `design/` | The clickable design: `python3 proto.py && node proto/snap.js` draws it into `project/`. Needs the fonts of deploy-page next to this repo |
 | `sim/` | Real Klipper and Moonraker with made-up heaters and tools. Its paths are still those of a cloud session |
 | `bench/` | How long Mainsail and a page take to open, with the findings in `notes.md` |

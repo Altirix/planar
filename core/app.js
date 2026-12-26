@@ -2,7 +2,7 @@
 import { createLink } from './link.js'
 import { createModules } from './modules.js'
 import * as grid from './grid.js'
-import { button, clock, closeDialogs, fail, filename, h, icon, put, tabs } from './ui.js'
+import { button, clock, closeDialogs, fail, filename, h, icon, put, svg, tabs } from './ui.js'
 
 const config = JSON.parse(document.getElementById('planar').textContent)
 const $ = (id) => document.getElementById(id)
@@ -13,6 +13,7 @@ const store = {
 
 const printers = config.printers?.length ? config.printers : [{ name: location.hostname, url: location.origin }]
 const here = Math.max(0, printers.findIndex((p) => new URL(p.url, location).origin === location.origin))
+const links = [] // one for each printer that was opened or is followed
 let at = -1, printer, link, modules, ends = [], shown = '', tab = 0, frame, page = '', stopEdit = null
 let boxes = new Map() // panel id: { box, end }
 let badges = new Map() // page: { n, why }
@@ -38,30 +39,51 @@ function open(i) {
     closeDialogs()
     frame?.abort()
     frame = new AbortController()
-    link?.close()
     at = i
     badges = new Map()
     printer = printers[i]
     shown = null
     tab = 0
     const url = new URL(printer.url, location).origin
-    link = createLink(url, { socket: i === here ? window.earlySocket : undefined })
+    const fresh = !links[i]
+    link = links[i] ??= createLink(url, { socket: i === here ? window.earlySocket : undefined })
     window.earlySocket = undefined
-    modules = createModules(config.modules, { link, printer: printer.name, settings: { ...config.settings, ...printer.settings }, badge(p, n, why) { if (badges.get(p)?.n === n) return; badges.set(p, { n, why }); menu() } })
-    link.on('state', state)
+    modules = createModules(config.modules, { link, printer: printer.name, settings: { ...config.settings, ...printer.settings }, fleet: () => printers.map((p, k) => ({ printer: p.name, short: p.short, link: follow(k) })), badge(p, n, why) { if (badges.get(p)?.n === n) return; badges.set(p, { n, why }); menu() } })
+    link.on('state', state, frame.signal)
     // The list from the last visit was wrong or missing. Draw again only if other modules are of use now.
     const usable = () => Object.keys(config.modules).filter(modules.usable).join()
     let was = usable()
-    link.on('objects', () => { if (usable() !== was) { was = usable(); shown = null; actions() } route() })
-    link.watch({ print_stats: ['filename'] }, ({ print_stats: p }) => $('sub').replaceChildren(p?.filename ? filename(p.filename) : ''))
+    link.on('objects', () => { if (usable() !== was) { was = usable(); shown = null; actions() } route() }, frame.signal)
+    link.watch({ print_stats: ['filename'] }, ({ print_stats: p }) => $('sub').replaceChildren(p?.filename ? filename(p.filename) : ''), { signal: frame.signal })
     put($('title'), printer.name)
     put($('sub'), '')
     // The panels are drawn right after this.
-    link.hold(new Promise((r) => queueMicrotask(() => r(modules.settled()))))
-    link.start()
+    if (fresh) {
+        link.hold(new Promise((r) => queueMicrotask(() => r(modules.settled()))))
+        link.start()
+        ring(i)
+    }
     state()
     actions()
     loadLayout()
+}
+// The other printers, for their rings in the menu and for modules that show more than one. Not before the first paint.
+function follow(i) {
+    if (!links[i]) { links[i] = createLink(new URL(printers[i].url, location).origin); links[i].start(); ring(i) }
+    return links[i]
+}
+if (printers.length > 1) setTimeout(() => printers.forEach((_, i) => follow(i)), 2000)
+const rings = printers.map(() => svg('svg', { class: 'ringed', viewBox: '0 0 20 20', 'aria-hidden': 'true' }, svg('circle', { cx: 10, cy: 10, r: 7.5 }), svg('circle', { cx: 10, cy: 10, r: 7.5, pathLength: 100, class: 'part' })))
+function ring(i) {
+    const l = links[i], draw = () => {
+        const { state } = l.status.print_stats ?? {}, up = l.state === 'ready', part = up && l.printing ? l.status.virtual_sdcard?.progress ?? 0 : 0
+        rings[i].lastChild.setAttribute('stroke-dasharray', `${part * 100} 200`)
+        rings[i].classList.toggle('needs', ['shutdown', 'error'].includes(l.state) || (up && ['paused', 'error'].includes(state)))
+        rings[i].classList.toggle('away', !up)
+    }
+    l.watch({ print_stats: ['state'], virtual_sdcard: ['progress'] }, draw)
+    l.on('state', draw)
+    draw()
 }
 // What a module puts next to the title, like Pause. It stays while the pages change.
 function actions() {
@@ -83,6 +105,8 @@ function draw() {
     if (now === shown) return
     shown = now
     clear()
+    // Such a page has its own title, and a Stop for each printer.
+    document.body.classList.toggle('fleet', modules.pages().some((p) => p.fleet && p.key === page))
     view.className = page ? 'page' : k === 'phone' ? 'phone' : 'grid'
     if (page) {
         const p = modules.pages().find((q) => q.key === page)
@@ -123,12 +147,14 @@ function arrange(list) {
     }
 }
 
-const entry = (href, i, name, short, current, badge) => h('a', { href, ariaCurrent: current }, icon(i), h('span.full', name), h('span.short', short ?? name), badge?.n > 0 && h('b.count', { title: badge.why }, badge.n))
+const entry = (href, i, name, short, current, badge) => h('a', { href, ariaCurrent: current }, typeof i === 'string' ? icon(i) : i, h('span.full', name), h('span.short', short ?? name), badge?.n > 0 && h('b.count', { title: badge.why }, badge.n))
 function menu() {
-    $('printers').replaceChildren(...printers.map((p, i) => entry(`#/${encodeURIComponent(p.name)}`, 'box', p.name, p.short, i === at ? 'true' : null)))
-    const base = '#/' + encodeURIComponent(printer.name)
+    const base = '#/' + encodeURIComponent(printer.name), all = modules.pages().filter((p) => p.fleet), wide = all.some((p) => p.key === page)
+    // Pages of all printers stand above them, and only with more than one.
+    $('printers').replaceChildren(...(printers.length > 1 ? all : []).map((p) => entry(`${base}/${p.key}`, p.icon, p.name, p.short, page === p.key ? 'page' : null)),
+        ...printers.map((p, i) => entry(`#/${encodeURIComponent(p.name)}`, printers.length > 1 ? rings[i] : 'box', p.name, p.short, i === at && !wide ? 'true' : null)))
     $('pages').replaceChildren(entry(base, 'nozzle', 'Print', null, page ? null : 'page'),
-        ...modules.pages().map((p) => entry(`${base}/${p.key}`, p.icon, p.name, p.short, page === p.key ? 'page' : null, badges.get(p.key))))
+        ...modules.pages().filter((p) => !p.fleet).map((p) => entry(`${base}/${p.key}`, p.icon, p.name, p.short, page === p.key ? 'page' : null, badges.get(p.key))))
 }
 
 // ---- Layouts: from git, own changes in Moonraker's database, and a copy here so that the first paint need not wait
@@ -141,7 +167,7 @@ function layout(k) {
 }
 function loadLayout() {
     const mine = link
-    link.on('state', async () => {
+    const load = async () => {
         if (link !== mine || mine.state === 'connecting' || mine.layouts) return
         mine.layouts = true
         const got = await mine.call('server.database.get_item', { namespace: 'planar', key: 'layouts' }).then((r) => r.value, () => null)
@@ -149,7 +175,9 @@ function loadLayout() {
         store.set(layoutKey(), got)
         shown = null
         route()
-    })
+    }
+    link.on('state', load, frame.signal)
+    load()
 }
 // null: back to the one from git. Each kind of window is saved on its own, so two devices don't undo each other.
 let saves = Promise.resolve()

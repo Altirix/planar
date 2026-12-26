@@ -1,6 +1,7 @@
 // The module loader. A module is a manifest that came with the page, and a script that is fetched when something of it
 // is shown. What a module can do is in docs/modules.md, all of it goes through the object made in `api`.
 import { matches } from './link.js'
+import { createJob } from './job.js'
 import * as ui from './ui.js'
 
 export const API = 1
@@ -21,12 +22,12 @@ function button(link, signal, label, fn, options = {}) {
     return b
 }
 
-export function createModules(entries, { link, printer = '', settings = {}, onChange = () => {}, badge = () => {}, load = (src) => import(src) }) {
+export function createModules(entries, { link, printer = '', settings = {}, onChange = () => {}, badge = () => {}, fleet = () => [], load = (src) => import(src) }) {
     const failed = new Map() // module id: the error
     const loads = new Map()
-    const have = () => [...link.objects, ...link.components]
+    const own = { link, printer }
 
-    const usable = (id) => !!entries[id] && entries[id].manifest.api === API && fits(entries[id].manifest.needs, have())
+    const usable = (id, { link } = own) => !!entries[id] && entries[id].manifest.api === API && fits(entries[id].manifest.needs, [...link.objects, ...link.components])
     // Panels are named "module.panel", so two modules can both have a "main".
     function panel(name) {
         const at = name.indexOf('.'), id = name.slice(0, at), p = entries[id]?.manifest.panels?.[name.slice(at + 1)]
@@ -59,12 +60,15 @@ export function createModules(entries, { link, printer = '', settings = {}, onCh
     }
 
     // What a module gets. The signal ends with the panel, and everything asked for through here ends with it.
-    function api(id, signal, broke) {
+    // `of` is another printer: the same module, talking to that one.
+    function api(id, signal, broke, of = own) {
+        const { link, printer } = of
         const guard = (fn) => (...a) => { try { return fn(...a) } catch (e) { broke(e) } }
         return {
             signal,
             settings: { ...entries[id].manifest.settings, ...settings[id] },
             get state() { return link.state },
+            get message() { return link.message },
             get status() { return link.status },
             get objects() { return link.objects },
             get printing() { return link.printing },
@@ -82,6 +86,9 @@ export function createModules(entries, { link, printer = '', settings = {}, onCh
             },
             go: (page = '') => { location.hash = `#/${encodeURIComponent(printer)}${page && '/' + page}` },
             printer,
+            // All printers, this one too. Each has everything that `planar` has, but for that printer, and `stop`.
+            get fleet() { return fleet().map((f) => Object.assign(api(id, signal, broke, f), { short: f.short, current: f.link === own.link, stop: f.link.stop })) },
+            job() { return createJob(this) },
             // How many things on a page of this module need a person. The menu shows it.
             badge: (part, n, why = '') => { if (!signal.aborted) badge(`${id}.${part}`, n, why) },
             ui: {
@@ -91,8 +98,8 @@ export function createModules(entries, { link, printer = '', settings = {}, onCh
                 dialog: (...a) => { const d = ui.dialog(...a); d.el.classList.add('m-' + id); signal.addEventListener('abort', d.close, { once: true, signal: d.signal }); return d },
             },
             store: {
-                get: (key, other) => { try { return JSON.parse(localStorage.getItem(`planar.${id}.${key}`)) ?? other } catch { return other } },
-                set: (key, value) => { try { localStorage.setItem(`planar.${id}.${key}`, JSON.stringify(value)) } catch { /* private window */ } },
+                get: (key, other) => { try { return JSON.parse(localStorage.getItem(`planar.${printer}.${id}.${key}`)) ?? other } catch { return other } },
+                set: (key, value) => { try { localStorage.setItem(`planar.${printer}.${id}.${key}`, JSON.stringify(value)) } catch { /* private window */ } },
             },
             config: link.config,
             commands: link.commands,
@@ -111,18 +118,18 @@ export function createModules(entries, { link, printer = '', settings = {}, onCh
             watch: (wanted, fn, until) => link.watch(wanted, fn, { signal: until ? AbortSignal.any([signal, until]) : signal, failed: broke }),
             on: (name, fn) => link.on(name, guard(fn), signal),
             onClose: (fn) => signal.addEventListener('abort', fn, { once: true }),
-            slot: (name, ...args) => slot(name, signal, ...args),
+            slot: (name, ...args) => slot(name, of, signal, ...args),
         }
     }
 
     // What other modules put in a slot. One that fails is left out.
-    async function slot(name, signal, ...args) {
-        const fillers = Object.entries(entries).filter(([id, { manifest }]) => manifest.fills?.[name] && usable(id))
+    async function slot(name, of, signal, ...args) {
+        const fillers = Object.entries(entries).filter(([id, { manifest }]) => manifest.fills?.[name] && usable(id, of))
         const got = await Promise.all(fillers.map(async ([id, { manifest }]) => {
             try {
                 const m = await script(id)
                 if (signal.aborted) return
-                return { module: id, value: await m[manifest.fills[name]](api(id, signal, (e) => setFailed(id, e)), ...args) }
+                return { module: id, value: await m[manifest.fills[name]](api(id, signal, (e) => setFailed(id, e), of), ...args) }
             } catch (e) { setFailed(id, e) }
         }))
         return got.filter(Boolean)
@@ -159,7 +166,7 @@ export function createModules(entries, { link, printer = '', settings = {}, onCh
 
     // Once everything that was asked for so far is here and has started.
     const settled = async () => { await Promise.allSettled([...loads.values()]); await new Promise((r) => setTimeout(r)) }
-    return { entries, failed, settled, usable, panel, panels: () => list('panels'), pages: () => list('pages'), mount, slot }
+    return { entries, failed, settled, usable: (id) => usable(id), panel, panels: () => list('panels'), pages: () => list('pages'), mount, slot: (name, signal, ...args) => slot(name, own, signal, ...args) }
 }
 
 function stopped(name, again) {

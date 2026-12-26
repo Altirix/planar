@@ -69,7 +69,7 @@ export function build(configFile, out) {
     if (existsSync(out) && !existsSync(join(out, 'index.html')) && readdirSync(out).length) throw new Error(`${out} is not empty and not a build`)
     rmSync(out, { recursive: true, force: true })
     mkdirSync(join(out, base, 'core'), { recursive: true })
-    for (const f of ['app.js', 'link.js', 'modules.js', 'grid.js', 'ui.js', 'edit.js', 'core.css', 'fonts']) cpSync(join(HOME, 'core', f), join(out, base, 'core', f), { recursive: true })
+    for (const f of ['app.js', 'link.js', 'modules.js', 'grid.js', 'ui.js', 'edit.js', 'job.js', 'core.css', 'fonts']) cpSync(join(HOME, 'core', f), join(out, base, 'core', f), { recursive: true })
     const entries = {}
     for (const [id, { dir, manifest: m }] of Object.entries(modules)) {
         cpSync(dir, join(out, base, 'modules', id), { recursive: true })
@@ -85,7 +85,7 @@ export function build(configFile, out) {
     const first = Object.keys(modules).filter((id) => lists.length && lists.every((s) => s.has(id)) && !modules[id].manifest.needs)
     const head = [`<link rel="stylesheet" href="/${base}/core/core.css">`,
         ...[400, 700].map((w) => `<link rel="preload" as="font" type="font/woff2" crossorigin href="/${base}/core/fonts/pragmasevka-${w}.woff2">`),
-        ...['link', 'modules', 'grid', 'ui'].map((f) => `<link rel="modulepreload" href="/${base}/core/${f}.js">`),
+        ...['link', 'modules', 'job', 'grid', 'ui'].map((f) => `<link rel="modulepreload" href="/${base}/core/${f}.js">`),
         ...first.flatMap((id) => [`<link rel="modulepreload" href="${entries[id].src}">`, entries[id].style && `<link rel="stylesheet" data-module="${id}" href="${entries[id].style}">`]),
         `<script type="module" src="/${base}/core/app.js"></script>`].filter(Boolean).join('\n')
     const page = { ...config, modules: entries }
