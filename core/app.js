@@ -15,6 +15,7 @@ const printers = config.printers?.length ? config.printers : [{ name: location.h
 const here = Math.max(0, printers.findIndex((p) => new URL(p.url, location).origin === location.origin))
 let at = -1, printer, link, modules, ends = [], shown = '', tab = 0, frame, page = '', stopEdit = null
 let boxes = new Map() // panel id: { box, end }
+let badges = new Map() // page: { n, why }
 
 const kind = () => (innerWidth <= 760 || innerHeight <= 520 || (innerWidth <= 1100 && innerHeight > innerWidth) ? 'phone' : innerWidth <= 1300 ? 'narrow' : 'wide')
 const sizes = (k) => (id) => grid.sizesFor(modules.panel(id)?.sizes ?? [], k)
@@ -39,13 +40,14 @@ function open(i) {
     frame = new AbortController()
     link?.close()
     at = i
+    badges = new Map()
     printer = printers[i]
     shown = null
     tab = 0
     const url = new URL(printer.url, location).origin
     link = createLink(url, { socket: i === here ? window.earlySocket : undefined })
     window.earlySocket = undefined
-    modules = createModules(config.modules, { link, printer: printer.name, settings: { ...config.settings, ...printer.settings } })
+    modules = createModules(config.modules, { link, printer: printer.name, settings: { ...config.settings, ...printer.settings }, badge(p, n, why) { if (badges.get(p)?.n === n) return; badges.set(p, { n, why }); menu() } })
     link.on('state', state)
     // The list from the last visit was wrong or missing. Draw again only if other modules are of use now.
     const usable = () => Object.keys(config.modules).filter(modules.usable).join()
@@ -121,12 +123,12 @@ function arrange(list) {
     }
 }
 
-const entry = (href, i, name, short, current) => h('a', { href, ariaCurrent: current }, icon(i), h('span.full', name), h('span.short', short ?? name))
+const entry = (href, i, name, short, current, badge) => h('a', { href, ariaCurrent: current }, icon(i), h('span.full', name), h('span.short', short ?? name), badge?.n > 0 && h('b.count', { title: badge.why }, badge.n))
 function menu() {
     $('printers').replaceChildren(...printers.map((p, i) => entry(`#/${encodeURIComponent(p.name)}`, 'box', p.name, p.short, i === at ? 'true' : null)))
     const base = '#/' + encodeURIComponent(printer.name)
     $('pages').replaceChildren(entry(base, 'nozzle', 'Print', null, page ? null : 'page'),
-        ...modules.pages().map((p) => entry(`${base}/${p.key}`, p.icon, p.name, p.short, page === p.key ? 'page' : null)))
+        ...modules.pages().map((p) => entry(`${base}/${p.key}`, p.icon, p.name, p.short, page === p.key ? 'page' : null, badges.get(p.key))))
 }
 
 // ---- Layouts: from git, own changes in Moonraker's database, and a copy here so that the first paint need not wait

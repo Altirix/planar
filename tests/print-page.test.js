@@ -164,7 +164,7 @@ test('and where it can not, never during a print', async () => {
     m.answers['printer.gcode.help'] = { Z_OFFSET_APPLY_ENDSTOP: '', SAVE_CONFIG: '' }
     const page = await visit(m), before = m.scripts().length
     await page.click('[aria-label="Save this height"]')
-    await text(page, '#toasts', 'only save it with a restart')
+    await text(page, '#toasts', 'only save with a restart')
     assert.equal(m.scripts().length, before)
     m.set({ print_stats: { state: 'complete' } })
     await page.click('[aria-label="Save this height"]')
@@ -237,4 +237,44 @@ test('nothing sticks out or overlaps, whatever the window', async () => {
         return found
     }))
     assert.deepEqual(bad.flat(), [])
+})
+
+test('speed and limits, from the gauges and as a panel', async () => {
+    const m = toolchanger()
+    Object.assign(m.objects.configfile.settings.printer, { max_velocity: 300, max_accel: 3000 })
+    m.answers['printer.gcode.help'].KEEP_PRESSURE_ADVANCE = ''
+    m.objects.configfile.settings.extruder2.pressure_advance = 0
+    const page = await visit(m)
+    await page.click('.gauges')
+    await page.waitForSelector('.dlg .lims')
+    await page.fill('.dlg [aria-label="Acceleration"]', '5000')
+    await page.keyboard.press('Enter')
+    await page.fill('.dlg [aria-label="Pressure advance"]', '0.04')
+    await page.keyboard.press('Enter')
+    await page.fill('.dlg input.num[aria-label="Speed"]', '120')
+    await page.keyboard.press('Enter')
+    await page.waitForTimeout(100)
+    assert.deepEqual(m.scripts(), ['SET_VELOCITY_LIMIT ACCEL=5000', 'SET_PRESSURE_ADVANCE EXTRUDER=extruder2 ADVANCE=0.04', 'M220 S120'])
+    m.set({ toolhead: { max_accel: 5000 }, extruder2: { pressure_advance: 0.04 }, gcode_move: { speed_factor: 1.2 } })
+    await page.click('text=For git…')
+    assert.equal(await page.inputValue('textarea'), '[printer]\nmax_accel: 5000\n\n[extruder2]\npressure_advance: 0.04')
+    await page.keyboard.press('Escape')
+    await page.click('text=Save advance')
+    await page.waitForTimeout(100)
+    assert.equal(m.scripts().at(-1), 'KEEP_PRESSURE_ADVANCE EXTRUDER=extruder2\nSAVE_CALIBRATION')
+    await page.click('.dlg >> text=Reset')
+    await page.waitForTimeout(100)
+    assert.deepEqual(m.scripts().slice(-2), ['SET_VELOCITY_LIMIT ACCEL=3000', 'SET_PRESSURE_ADVANCE EXTRUDER=extruder2 ADVANCE=0'])
+    assert.deepEqual(page.errors, [])
+})
+
+test('the limits panel fits in each of its sizes', async () => {
+    const m = toolchanger(), page = await visit(m)
+    for (const [w, h] of [[3, 4], [3, 5], [6, 3], [6, 4]]) {
+        await page.evaluate(([w, h]) => localStorage.setItem('planar.layouts.one.test', JSON.stringify({ wide: [{ id: 'heat.main', x: 1, y: 9, w: 9, h: 4 }, { id: 'print.limits', x: 1, y: 1, w, h }], narrow: [{ id: 'heat.main', x: 1, y: 9, w: 8, h: 4 }, { id: 'print.limits', x: 1, y: 1, w: w === 3 ? 4 : 8, h }] })), [w, h])
+        m.db = JSON.parse(await page.evaluate(() => localStorage.getItem('planar.layouts.one.test')))
+        await page.reload()
+        await page.waitForSelector('.limits .lim')
+        assert.deepEqual(await sizes(page, ['1440x810', '1024x768', '1920x950']), [], `${w}x${h}`)
+    }
 })

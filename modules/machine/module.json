@@ -1,0 +1,6 @@
+{
+  "name": "Machine", "api": 1, "icon": "chip", "style": "style.css",
+  "pages": { "all": { "name": "Machine" } },
+  "fills": { "header": "watch" },
+  "settings": { "names": {} }
+}

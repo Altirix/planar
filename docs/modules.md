@@ -68,6 +68,7 @@ A module uses only its element and `planar`. It never imports the core or anothe
 | `config()`, `commands()` | The settings in printer.cfg as Klipper reads them, and all commands with their help. Fetched once, when first asked for |
 | `file(path)`, `thumbnail(path, meta, min)` | The address of a print file, and of its picture |
 | `holds(tool)` | `{ color, material, spool }` from the variables of the tool's macro |
+| `badge(page, n, why)` | How many things on a page of this module need a person. The menu shows the number |
 | `go(page)` | Opens a page like `files.all`, or the print page |
 | `slot(name, ...)` | What others put there. `slot('start', path)` asks before a print, from any module |
 | `save(script)` | Runs what stages a value and saves it, without a restart where Klipper can. A promise of whether it is saved |

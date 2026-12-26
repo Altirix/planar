@@ -21,7 +21,7 @@ function button(link, signal, label, fn, options = {}) {
     return b
 }
 
-export function createModules(entries, { link, printer = '', settings = {}, onChange = () => {}, load = (src) => import(src) }) {
+export function createModules(entries, { link, printer = '', settings = {}, onChange = () => {}, badge = () => {}, load = (src) => import(src) }) {
     const failed = new Map() // module id: the error
     const loads = new Map()
     const have = () => [...link.objects, ...link.components]
@@ -82,6 +82,8 @@ export function createModules(entries, { link, printer = '', settings = {}, onCh
             },
             go: (page = '') => { location.hash = `#/${encodeURIComponent(printer)}${page && '/' + page}` },
             printer,
+            // How many things on a page of this module need a person. The menu shows it.
+            badge: (part, n, why = '') => { if (!signal.aborted) badge(`${id}.${part}`, n, why) },
             ui: {
                 ...ui,
                 button: (...a) => button(link, signal, ...a),

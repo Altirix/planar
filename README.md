@@ -3,9 +3,11 @@
 A web interface for Klipper printers that opens fast. A small core, and modules for everything else. It talks to
 Moonraker and replaces Mainsail and Fluidd. There is no config editor and no updater: both belong in git.
 
-**State:** the print page works: camera and print, tools, heat, macros, move, fans, nozzle height, console, files with the queue, bed mesh and tuning, history, and changing the layout. Tested in
-Chromium with a made-up Moonraker that answers like a real one, and in the simulator with real Klipper. Not on a printer
-yet, and not in Safari or Firefox. The other screens are drawn, see `design/`.
+**State:** these work: the print page with camera, tools, heat, macros, move, fans, height, limits and console, files with
+the queue, bed mesh and tuning, history, the machine page with the way of saved values to git, the questions Klipper
+asks, and changing the layout. Still to come, drawn in `design/`: all printers on one page, lanes, continuing a print.
+Tested in Chromium with a made-up Moonraker that answers like a real one, and in the simulator with real Klipper. Not on
+a printer yet, and not in Safari or Firefox.
 
 ```sh
 node build.js planar.json dist   # Node 22, no packages to install. planar.json here is an example
@@ -28,6 +30,14 @@ Serve `index.html` with `no-cache`, and `assets/` as immutable: its folder is na
 
 `settings` and `layouts` can also stand in a printer, and win there. Other printers need `cors_domains` and
 `trusted_clients` in their Moonraker.
+
+## Saved values and git
+
+Heights, meshes and the like are saved on the printer and committed by klipper-config's `calibrationSync`. Planar only
+shows how far that is. *Machine, connect to git* shows the public key that the host made, how to add it on GitHub, and
+tests it. Planar never asks for a login, a token or a private key. It reads the key only from the host's
+`/calibration/connection.json`, never from Moonraker's files: anyone on the network can write those, and could put their
+own key in front of you.
 
 ## Where things are
 

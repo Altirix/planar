@@ -13,9 +13,9 @@ export function main(el, planar) {
     const big = h('b'), left = h('small'), end = h('span'), clockLine = h('.when', left, end)
     const facts = h('.facts'), alarm = h('p.alarm', { hidden: true }, icon('warn'), h('b'), h('span'))
     const map = bedMap(planar, () => partsDialog(planar))
-    const gauge = (i, name) => { const bar = h('i'), v = h('b'), u = h('small'); return { row: h('.gauge', { title: name }, icon(i), h('.hb', bar), h('span', v, ' ', u)), set(part, value, unit) { bar.style.width = Math.max(0, Math.min(1, part || 0)) * 100 + '%'; put(v, value); put(u, unit) } } }
+    const gauge = (i, name) => { const bar = h('i'), v = h('b'), u = h('small'); return { row: h('span.gauge', { title: name }, icon(i), h('.hb', bar), h('span', v, ' ', u)), set(part, value, unit) { bar.style.width = Math.max(0, Math.min(1, part || 0)) * 100 + '%'; put(v, value); put(u, unit) } } }
     const g = { layer: gauge('layers', 'Layer'), speed: gauge('speed', 'Speed'), flow: gauge('flow', 'Flow') }
-    const gauges = h('.gauges', g.layer.row, g.speed.row, g.flow.row)
+    const gauges = h('button.gauges', { type: 'button', ariaLabel: 'Speed and limits', onclick: () => limitsDialog(planar) }, g.layer.row, g.speed.row, g.flow.row)
     const root = h('.equip.print', h('.stage', h('.left', layers, view, views), h('.right', h('.big', big, clockLine), map.el, gauges, facts)), alarm, toolDock(planar, job))
     el.append(root)
 
@@ -152,3 +152,6 @@ export function actions(planar, el) {
         if (key !== was) { was = key; el.replaceChildren(...show) }
     })
 }
+
+export const limits = (el, planar) => import('./limits.js').then((m) => { if (!planar.signal.aborted) m.panel(el, planar) })
+const limitsDialog = (planar) => import('./limits.js').then((m) => m.dialog(planar)).catch(planar.ui.fail)

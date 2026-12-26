@@ -16,7 +16,7 @@ export function moonraker(objects, answers = {}) {
             if (m.silent) return
             const ok = (result) => ws.send(JSON.stringify({ jsonrpc: '2.0', id, result })), no = (message) => ws.send(JSON.stringify({ jsonrpc: '2.0', id, error: { code: 400, message } }))
             if (method === 'printer.info') return m.state === 'disconnected' ? no('Klippy Host not connected') : ok({ state: m.state, state_message: m.state === 'ready' ? 'Printer is ready' : 'Lost the MCU' })
-            if (method === 'server.info') return ok({ components: m.components })
+            if (method === 'server.info') return ok({ components: m.components, ...m.answers[method] })
             if (method === 'printer.objects.list') return m.state === 'disconnected' ? no('Klippy Host not connected') : ok({ objects: Object.keys(m.objects) })
             if (method === 'printer.objects.subscribe' || method === 'printer.objects.query') {
                 if (m.state !== 'ready') return no('Klippy Host not connected')
@@ -110,6 +110,9 @@ export async function visit(browser, out, m, { hash = '', width = 1440, height =
         const path = new URL(r.request().url()).pathname, file = join(out, path === '/' ? 'index.html' : path)
         page.fetched.push(path.replace(/^\/assets\/\w+\//, ''))
         if (path === '/printer/emergency_stop') { m.asked.push(['http stop']); return r.fulfill({ body: '{}' }) }
+        if (path === '/server/files/upload') { m.asked.push(['upload', r.request().postData()]); return r.fulfill({ json: {} }) }
+        // Files that only some hosts have, by their path.
+        if (m.web?.[path]) return r.fulfill({ json: m.web[path] })
         const st = m.files?.[path.replace('/server/files/config/ShakeTune_results/', '')]
         if (st) return r.fulfill({ body: readFileSync(new URL(`shaketune/${st}.json`, import.meta.url)), contentType: 'application/json' })
         if (path === '/webcam/') return camera ? r.fulfill({ body: camera, contentType: 'image/jpeg' }) : r.fulfill({ status: 502 })
@@ -119,3 +122,32 @@ export async function visit(browser, out, m, { hash = '', width = 1440, height =
     return page
 }
 export const text = (page, sel, want) => page.waitForFunction(([s, w]) => document.querySelector(s)?.textContent.includes(w), [sel, want], { timeout: 5000 })
+
+// A printer whose Machine page has something to say: boards, drivers, services, warnings, values on their way to git.
+export function busyMachine(options) {
+    const m = toolchanger(options), o = m.objects, now = Date.now() / 1000
+    const stats = (avg) => ({ mcu_task_avg: avg, mcu_task_stddev: avg / 4, bytes_retransmit: 9, bytes_write: 1e6 })
+    Object.assign(o, { mcu: { mcu_version: 'v0.13.0-480-g6e8d4e5', last_stats: stats(5e-4) }, live_calibration: { problems: ['The height of [probe] was measured with another probe, nozzle or frame size. Calibrate it again, or run CONFIRM_CALIBRATION if it is still right.'], restart_needed: { input_shaper: ['shaper_freq_x'] } } })
+    for (let i = 0; i < 6; i++) { o[`mcu et${i}`] = { mcu_version: 'v0.13.0-480-g6e8d4e5', last_stats: stats(8e-5 * (i + 1)) }; o[`temperature_sensor et${i}_board`] = { temperature: 36 + i * 3 }; o.configfile.settings[`temperature_sensor et${i}_board`] = { sensor_type: 'temperature_mcu', sensor_mcu: `et${i}` } }
+    for (const [n, t] of [['x', 58], ['y', 57], ['z', 46]]) o[`tmc5160 stepper_${n}`] = { run_current: 1.2, temperature: t, drv_status: n === 'x' ? { otpw: 1 } : null }
+    o.configfile.warnings = [{ type: 'deprecated_option', message: "Option 'max_accel_to_decel' in section 'printer' is deprecated.", section: 'printer', option: 'max_accel_to_decel' }]
+    o.configfile.save_config_pending_items = { probe: { z_offset: '1.234' }, 'bed_mesh abs': { points: '0.1, 0.2, 0.3, 0.4, 0.5, 0.6' } }
+    const a = m.answers
+    a['printer.gcode.help'] = { ...a['printer.gcode.help'], CONFIRM_CALIBRATION: '', TAKE_CALIBRATION: '' }
+    a['server.info'] = { components: m.components, warnings: ['An <b>odd</b><br/>thing <img src=x onerror=alert(1)>'], failed_components: ['mqtt'] }
+    a['server.announcements.list'] = { entries: [{ entry_id: 'k/1', title: 'Klipper news', description: 'Something changed', url: 'https://example.com/1', dismissed: false }] }
+    a['server.announcements.dismiss'] = (p) => { a['server.announcements.list'].entries = []; return { entry_id: p.entry_id } }
+    a['machine.system_info'] = { system_info: { canbus: { can0: {} }, service_state: { klipper: { active_state: 'active' }, moonraker: { active_state: 'active' }, webcam: { active_state: 'failed' }, spoolman: { active_state: 'active' } } } }
+    a['machine.proc_stats'] = { system_cpu_usage: { cpu: 23.4 }, system_memory: { total: 8.1e6, used: 1.1e6 }, cpu_temp: 52.1, throttled_state: null }
+    a['machine.device_power.devices'] = { devices: [{ device: 'printer', status: 'on', locked_while_printing: true }, { device: 'chamber_light', status: 'off', locked_while_printing: false }] }
+    a['machine.device_power.post_device'] = (p) => ({ [p.device]: p.action })
+    a['printer.query_endstops.status'] = { stepper_x: 'open', stepper_y: 'open', stepper_z: 'TRIGGERED' }
+    a['machine.peripherals.canbus'] = { can_uuids: [{ uuid: '11aa22bb33cc', application: 'Klipper' }] }
+    a['machine.peripherals.serial'] = { serial_devices: [{ device_type: 'usb', device_name: 'ttyACM0', path_by_id: '/dev/serial/by-id/usb-Klipper_stm32f446xx_330029000B51303432303035-if00' }] }
+    a['server.files.list'] = () => [{ path: 'klippy.log', modified: now, size: 8.6e6 }, { path: 'moonraker.log', modified: now - 90000, size: 2e6 }]
+    m.web = {
+        '/server/files/config/calibration/status.json': { version: 1, printer: 'v2-4', saves: [{ time: now - 60, commit: null, text: ['probe z_offset: 1.0 to 1.1'] }, { time: now - 90000, commit: '3f2a1c9d11', text: ['bed mesh abs saved'] }], error: null, next_try: now + 600, incoming: ['extruder pid_kp: 24.1 to 25.0'] },
+        '/calibration/connection.json': { version: 1, printer: 'v2-4', host: 'loam', repo: 'someone/printers', branch: 'main', file: 'printers/v2-4/calibration.cfg', key: { title: 'loam (calibration)', public: 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMadeUpKeyForTheTestsOnlyNothingReal0000000000 loam', fingerprint: 'SHA256:madeUpFingerprintForTheTests' }, state: 'not_added', message: 'Permission denied (publickey).', checked: now - 300.5 },
+    }
+    return m
+}
