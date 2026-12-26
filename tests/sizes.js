@@ -8,6 +8,8 @@ export async function sizes(page, list = SIZES, wait = 60) {
         await page.setViewportSize({ width, height })
         await page.waitForFunction(() => !document.querySelector('[aria-busy=true]'))
         await page.waitForTimeout(wait)
+        // On a busy machine that time can pass before the page was drawn once.
+        await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r)))))
         for (const t of await page.evaluate(look)) bad.push(`${z}: ${t}`)
     }
     return bad

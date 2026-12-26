@@ -67,13 +67,13 @@ export function steps(planar) {
                 put(z, left.toFixed(2))
                 for (const b of moves) b.lock(b.step <= -1 && left + b.step < 2 - 1e-6 ? 'Too close for this step' : null)
             }
-            return [[h('.two', m.e, h('.say', h('p', 'The nozzle is over the ring. Lower it until paper just drags on the print.'), h('span', z, h('small', ' mm left, about')), h('.jogs', moves), h('small', 'That is a guess. It can be a millimetre off, or more.')))],
+            return [[h('.two', m.e, h('.say', h('p', 'Clean the nozzle, and the print under it. Then lower it until paper just drags.'), h('span', z, h('small', ' mm left, about')), h('.jogs', moves), h('small', 'That is a guess. It can be a millimetre off, or more.')))],
                 [button('It is there', () => show(3), { icon: 'ok', kind: 'primary' }), button('Again', () => { placed = false; show() }, { name: 'Home X and Y again' }), back()]]
         },
         function go() {
             const c = plan(), line = (i, name, v) => h('.rw', h('span', icon(i), name), h('b', v)), fan = Object.values(c.fans ?? {}).find((v) => v > 0)
-            return [[h('.sum', line('nozzle', c.tool == null ? 'Nozzle' : `Tool ${c.tool}`, `${Math.round(c.heaters?.[c.extruder] ?? 0)}°`), c.heaters?.heater_bed > 0 && line('bed', 'Bed', `${Math.round(c.heaters.heater_bed)}°`), fan && line('fan', 'Part fan', `${Math.round(fan * 100)}%`), c.mesh && line('mesh', 'Bed mesh', c.mesh), line('layers', 'From', `layer ${c.layer}, ${c.start[2].toFixed(2)} mm`)),
-                h('.picks', toggle('Prime first', 'flow', prime, (v) => { prime = v }), toggle('First layer slow', 'speed', slow, (v) => { slow = v })), warn('Stay with it for the first layer.')],
+            return [[h('.sum', line('nozzle', c.tool == null ? 'Nozzle' : `Tool ${c.tool}`, `${Math.round(c.heaters?.[c.extruder] ?? 0)}°`), c.heaters?.heater_bed > 0 && line('bed', 'Bed', `${Math.round(c.heaters.heater_bed)}°`), fan && line('fan', 'Part fan', `${Math.round(fan * 100)}%`), c.mesh && line('mesh', 'Bed mesh', c.mesh), line('layers', 'From', `layer ${layer == null ? c.layer : c.layer + 1}, ${c.start[2].toFixed(2)} mm`)),
+                h('.picks', toggle('Prime first', 'flow', prime, (v) => { prime = v }), toggle('First layer slow', 'speed', slow, (v) => { slow = v })), warn(prime ? 'It pushes out filament at the park position first. Take that away, and stay for the first layer.' : 'Stay with it for the first layer.')],
             [button('Continue', async () => { await run(`CONTINUE_PRINT PRIME=${+prime} SLOW=${+slow}`); d.close(); planar.go() }, { icon: 'play', kind: 'primary' }), back()]]
         },
     ]

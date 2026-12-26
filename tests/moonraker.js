@@ -208,7 +208,7 @@ export function interrupted() {
     m.answers['printer.gcode.help'] = { ...m.answers['printer.gcode.help'], CONTINUE_AT: '', CONTINUE_PLACE: '', CONTINUE_PRINT: '' }
     m.answers['printer.gcode.script'] = ({ script }) => {
         const n = /LAYER=(\d+)/.exec(script), pp = (v) => setTimeout(() => m.set({ print_progress: v }), 30)
-        if (script.startsWith('CONTINUE_AT')) { m.set({ print_progress: { continue: { state: 'reading' } } }); pp({ continue: m.broken ? { state: 'error', message: 'The file has changed' } : { state: 'ready', layer: n ? +n[1] + 1 : 74, total_layer: 120, position: 806000, placed: false, touch: [140, 210, 14.8], start: [150, 212, 14.8], tool: 2, extruder: 'extruder2', heaters, fans: { 'fan_generic T2_partfan': 0.6 }, mesh: 'ABS', file } }) }
+        if (script.startsWith('CONTINUE_AT')) { m.set({ print_progress: { continue: { state: 'reading' } } }); pp({ continue: m.broken ? { state: 'error', message: 'The file has changed' } : { state: 'ready', layer: n ? +n[1] : 74, total_layer: 120, position: 806000, placed: false, touch: [140, 210, 14.8], start: [150, 212, 14.8], tool: 2, extruder: 'extruder2', heaters, fans: { 'fan_generic T2_partfan': 0.6 }, mesh: 'ABS', file } }) }
         if (/SET_HEATER/.test(script)) m.set({ heater_bed: { target: 100 }, extruder2: { target: 150 } })
         if (script.startsWith('CONTINUE_PLACE')) m.set({ motion_report: { live_position: [140, 210, 24.8, 0] }, gcode_move: { gcode_position: [140, 210, 24.8, 0] }, print_progress: { continue: { ...m.objects.print_progress.continue, placed: true, holding: { tool: 1, extruder: 'extruder1' } } } })
         if (/CONTINUE_PRINT|CLEAR_INT/.test(script)) pp({ interrupted: null })
