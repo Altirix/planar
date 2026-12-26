@@ -172,3 +172,28 @@ export function small({ state = 'standby', cameras = true } = {}) {
     m.answers['server.job_queue.status'] = { queued_jobs: [], queue_state: 'paused' }
     return m
 }
+
+// The same kind of printer with a filament unit: 'mmu' for Happy Hare with two units, 'AFC' for one with four lanes.
+export function lanes(kind, { printing = true } = {}) {
+    const m = small(), o = m.objects
+    if (printing) { Object.assign(o.print_stats, { state: 'printing', filename: 'dock.gcode', print_duration: 5400, info: { total_layer: 132, current_layer: 41 } }); Object.assign(o.virtual_sdcard, { progress: 0.31, file_position: 400000 }) }
+    if (kind === 'mmu') {
+        const n = 8
+        o.mmu = { enabled: true, num_gates: n, print_state: 'printing', is_paused: false, reason_for_pause: '', pause_hint: '', unit: 0, tool: 2, gate: 2, filament: 'Loaded', filament_pos: 10, bowden_progress: -1, action: 'Idle', num_toolchanges: 43, slicer_tool_map: { total_toolchanges: 118 },
+            ttg_map: [...Array(n).keys()], endless_spool_enabled: 1, endless_spool_groups: [0, 1, 2, 0, 4, 5, 6, 7], sensors: { mmu_shared_exit: true, toolhead: true, extruder: true, mmu_entry_0: true },
+            gate_status: [1, 1, 2, 1, 0, -1, 1, 1], gate_material: ['PLA', 'PETG', 'PLA', 'PLA', '', '', 'ABS', 'TPU'], gate_color: ['4b8df0ff', 'f0b429', 'e5484d', 'f0f1f4', '', '', '222222', 'orange'], gate_color_rgb: [...Array(7).fill([0, 0, 0]), [1, 0.65, 0]],
+            gate_spool_id: [3, 4, 5, 6, -1, -1, -1, -1], gate_remaining_weight: [820, 120, 455, 1000, 0, 0, 640, 700], gate_initial_weight: [1000, 1000, 1000, 1000, 0, 0, 1000, 1000], drying_state: [], drying: [null, null] }
+        o.mmu_machine = { num_units: 2, unit_0: { name: 'box_a', display_name: 'Box A', num_gates: 4, first_gate: 0, has_bypass: true, environment_sensor: 'temperature_sensor box_a', filament_heater: 'heater_generic box_a' }, unit_1: { name: 'box_b', display_name: 'Box B', num_gates: 4, first_gate: 4, has_bypass: false } }
+        o['temperature_sensor box_a'] = { temperature: 31.4, humidity: 18.2 }
+    } else {
+        o.AFC = { current_load: 'lane2', current_lane: null, next_lane: null, current_state: 'Idle', current_toolchange: 43, number_of_toolchanges: 118, error_state: false, bypass_state: false, units: ['Box_Turtle Turtle_1'], lanes: ['lane1', 'lane2', 'lane3', 'lane4'], maps: ['T0', 'T1', 'T2', 'T3'], extruders: ['extruder'], hubs: ['Turtle_1'], message: { message: '', type: '' }, multiple_tool_mapping: false }
+        for (const [i, [material, color, weight]] of [['PLA', '#4b8df0', 820], ['PLA', '#e5484d', 455], ['PETG', '#f0b429', 120], ['', '', 0]].entries())
+            o[`AFC_stepper lane${i + 1}`] = { name: `lane${i + 1}`, unit: 'Turtle_1', hub: 'Turtle_1', extruder: 'extruder', map: `T${i}`, load: i < 3, prep: i < 3, tool_loaded: i === 1, material, color, weight, initial_weight: 1000, spool_id: null, runout_lane: i === 0 ? 'lane2' : null, status: 'Loaded' }
+        o['AFC_hub Turtle_1'] = { state: true, lanes: [] }
+        o['AFC_extruder extruder'] = { tool_start_status: true, tool_end_status: true, lane_loaded: 'lane2' }
+    }
+    o.spoolman = {}
+    m.components = [...m.components, 'spoolman']
+    m.answers['server.spoolman.proxy'] = () => ({ response: [[3, 'Ocean', 'PLA', '4b8df0', 820], [5, 'Fire', 'PLA', 'e5484d', 455], [9, 'Night', 'PETG', '222222', 990]].map(([id, name, material, color_hex, remaining_weight]) => ({ id, remaining_weight, initial_weight: 1000, filament: { name, material, color_hex, vendor: { name: 'Maker' } } })), error: null })
+    return m
+}

@@ -1,0 +1,8 @@
+{
+  "name": "Lanes", "api": 1, "icon": "lanes", "style": "style.css",
+  "needs": { "any": ["mmu", "AFC"] },
+  "panels": { "main": { "sizes": [[3, 4], [6, 3], [6, 4], [9, 3], [9, 4], [12, 4]] } },
+  "slots": { "spool": "Picking a spool. Returns a function of a title and the number of the spool now, which gives a promise of { id, name, vendor, material, color, weight, full }, 'none' or null" },
+  "fills": { "lanes": "map" },
+  "settings": { "dry": { "temperature": 50, "hours": 6 } }
+}

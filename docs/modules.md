@@ -28,8 +28,9 @@ A folder with a `module.json` and a script. The folder's name is the module's id
   "needs": { "any": ["mmu", "AFC"] },
   "panels": { "main": { "sizes": [[3, 4], [6, 4], [9, 4]] } },
   "pages": { "all": { "name": "Lanes" } },
-  "fills": { "filament": "spools" },
-  "settings": { "humidity": 40 }
+  "slots": { "spool": "Picking a spool" },
+  "fills": { "lanes": "map" },
+  "settings": { "dry": { "temperature": 50 } }
 }
 ```
 
@@ -51,7 +52,7 @@ The script exports a function for each panel, page and filled slot. `show` in th
 export function main(el, planar) {
     planar.watch({ mmu: ['gate', 'gate_color'] }, (status) => draw(el, status.mmu))
 }
-export const spools = (planar) => ({ list: () => planar.status.mmu.gate_color })
+export const map = (planar) => ({ list: () => planar.status.mmu.gate_color })
 ```
 
 A module uses only its element and `planar`. It never imports the core or another module.

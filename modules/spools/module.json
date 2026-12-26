@@ -1,0 +1,5 @@
+{
+  "name": "Spools", "api": 1, "icon": "spool", "style": "style.css",
+  "needs": { "all": ["spoolman"] },
+  "fills": { "spool": "pick" }
+}

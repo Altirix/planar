@@ -72,7 +72,17 @@ export function connect(planar, changed = () => {}) {
     }
     say('Asking the host…')
     test.hidden = true
-    connection(planar).then((c) => { if (!d.signal.aborted) draw(c) }, () => say('The host did not answer. From here that also happens when its key may only be read on its own page: open this printer at its own address.'))
+    async function first() {
+        // Right after a boot the host has not written it yet.
+        for (let i = 0; i < 12 && !d.signal.aborted; i++) {
+            const c = await connection(planar)
+            if (d.signal.aborted) return
+            draw(c)
+            if (c && c.state !== 'unknown') return
+            await later(6000, d.signal).catch(() => {})
+        }
+    }
+    first().catch(() => say('The host did not answer. From here that also happens when its key may only be read on its own page: open this printer at its own address.'))
 }
 
 // The clipboard needs HTTPS, and printers have none. The old way still works there.
