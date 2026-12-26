@@ -1,0 +1,5 @@
+{
+  "name": "History", "api": 1, "icon": "past", "style": "style.css",
+  "needs": { "all": ["history"] },
+  "pages": { "all": { "name": "History" } }
+}

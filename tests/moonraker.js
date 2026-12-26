@@ -26,9 +26,9 @@ export function moonraker(objects, answers = {}) {
                 if (method.endsWith('subscribe')) m.subscribed = params.objects
                 return ok({ eventtime: 1, status })
             }
-            if (method === 'server.database.post_item') { (m.db ??= {})[params.key.split('.')[1]] = params.value; return ok({ value: params.value }) }
+            if (method === 'server.database.post_item') { (m.db ??= {})[params.key.split('.').at(-1)] = params.value; return ok({ value: params.value }) }
             if (method === 'server.database.delete_item') { delete m.db?.[params.key.split('.')[1]]; return ok({}) }
-            if (method === 'server.database.get_item') return m.db ? ok({ value: m.db }) : no('Key not found')
+            if (method === 'server.database.get_item') { const v = params.key === 'layouts' ? m.db : m.db?.[params.key]; return v ? ok({ value: v }) : no('Key not found') }
             const a = m.answers[method]
             if (a instanceof Error) return no(a.message)
             ok(typeof a === 'function' ? a(params) : a ?? 'ok')
@@ -75,8 +75,16 @@ export function toolchanger({ printing = true } = {}) {
     const curve = (from, to, at) => Array.from({ length: 1200 }, (_, i) => +(to - (to - from) * Math.exp(-Math.max(0, i - at) / 120) + Math.sin(i * 7) * 0.2).toFixed(2))
     const store = { extruder2: { temperatures: curve(38, 245, 300), targets: Array.from({ length: 1200 }, (_, i) => (i < 300 ? 0 : 245)) }, extruder3: { temperatures: curve(245, 150, 500), targets: Array(1200).fill(150) }, heater_bed: { temperatures: curve(100, 100, 0), targets: Array(1200).fill(100) }, 'temperature_sensor chamber': { temperatures: curve(40, 48.2, 0) } }
     const now = Date.now() / 1000
+    const G = [['dock_brackets_x6', 11280, 118, ['#4b8df0', '#f0f1f4', '#f0b429'], 'ABS;ASA;PETG', [96, 14, 8]], ['tool_dock', 6480, 46, ['#e5484d'], 'PLA', [46]], ['skirt_panels', 16200, 164, ['#f0f1f4'], 'ABS', [164]], ['a_long_name_that_says_much_about_the_part_and_ends_in_v12', 24000, 212, ['#4b8df0', '#e5484d'], 'ABS;ABS', [150, 62]],
+        ...Array.from({ length: 16 }, (_, i) => ['part_' + String(i).padStart(2, '0'), 1800 + i * 700, 12 + i * 9, [['#3fb765', '#f0b429', '#e5484d'][i % 3]], ['PLA', 'PETG', 'ABS'][i % 3], [12 + i * 9]])]
+    const files = G.map(([name, estimated_time, filament_weight_total, filament_colors, filament_type, filament_weights], i) => ({ filename: name + '.gcode', size: 4e6 + i * 1e5, modified: now - i * 80000, estimated_time, filament_weight_total, filament_colors, filament_type, filament_weights, filament_total: filament_weight_total * 400, layer_height: 0.2, object_height: 40, first_layer_extr_temp: 215, first_layer_bed_temp: 60, thumbnails: [], print_start_time: null }))
+    const month = new Date(new Date().getFullYear(), new Date().getMonth(), 1) / 1000, today = Math.max(1, new Date().getDate())
+    const jobs = Array.from({ length: Math.min(40, today * 2) }, (_, i) => { const f = files[i % files.length], status = i % 9 === 4 ? 'cancelled' : 'completed', t = f.estimated_time * (status === 'completed' ? 1 : 0.3), start = Math.min(now - 60, month + (today - 1 - Math.floor(i / 2)) * 86400 + (i % 2 ? 7 : 14) * 3600); return { job_id: String(100 - i), filename: f.filename, status, exists: true, start_time: start, end_time: start + t, print_duration: t, total_duration: t + 400, filament_used: f.filament_total * (status === 'completed' ? 1 : 0.3), metadata: f, auxiliary_data: [] } })
+    const queue = { queued_jobs: [1, 1, 2].map((i, k) => ({ filename: files[i].filename, job_id: 'q' + k, time_added: now, time_in_queue: 60 })), queue_state: 'paused' }
     const m = moonraker(s, {
-        'server.temperature_store': store, 'server.webcams.list': { webcams: d.webcams }, 'server.files.metadata': { ...d.metadata, estimated_time: 11000 }, 'printer.gcode.help': d.help,
+        'server.temperature_store': store, 'server.webcams.list': { webcams: d.webcams }, 'server.files.metadata': (p) => files.find((f) => f.filename === p.filename) ?? { ...d.metadata, estimated_time: 11000 },
+        'server.files.get_directory': (p) => (p.path === 'gcodes' ? { dirs: [{ dirname: 'voron_parts', modified: now }, { dirname: '.thumbs', modified: now }], files, disk_usage: { free: 6e10, total: 2.7e11, used: 1 } } : { dirs: [], files: files.slice(5, 7), disk_usage: { free: 6e10 } }),
+        'server.history.list': { count: jobs.length, jobs }, 'server.history.totals': { job_totals: { total_print_time: 2.2e6 } }, 'server.job_queue.status': queue, 'printer.gcode.help': d.help,
         'server.gcode_store': { gcode_store: [['SELECT_TOOL T=2', 'command'], ['// Selected tool 2 (tool T2)', 'response'], ['M104 T3 S150', 'command']].map(([message, type], i) => ({ message, type, time: now - 60 + i * 9 })) },
     })
     m.components = d.components

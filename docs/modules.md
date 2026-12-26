@@ -11,6 +11,7 @@ There is no second way in for our own parts, so the interface is proven by our o
 | `core/modules.js` | The loader: which modules fit this printer, when their code is fetched, what happens when one breaks |
 | `core/grid.js` | The layout: places, allowed sizes, what moves when a panel moves |
 | `core/app.js` | The frame: printers, menu, pages, saved layouts, the Stop button |
+| `core/edit.js` | Changing the layout: dragging, sizes, adding and taking off. Fetched when it is used |
 | `core/ui.js`, `core/core.css` | What modules draw with: buttons, fields, dialogs, icons, and the look |
 
 ## A module
@@ -65,6 +66,10 @@ A module uses only its element and `planar`. It never imports the core or anothe
 | `printing` | Whether a print runs or is paused. `on('printing', fn)` tells when that changes |
 | `objects`, `printer`, `url` | The names of Klipper's objects, the printer's name, the address of its web server |
 | `config()`, `commands()` | The settings in printer.cfg as Klipper reads them, and all commands with their help. Fetched once, when first asked for |
+| `file(path)`, `thumbnail(path, meta, min)` | The address of a print file, and of its picture |
+| `holds(tool)` | `{ color, material, spool }` from the variables of the tool's macro |
+| `go(page)` | Opens a page like `files.all`, or the print page |
+| `slot(name, ...)` | What others put there. `slot('start', path)` asks before a print, from any module |
 | `store.get(key, other)`, `store.set(key, value)` | Kept in this browser, for this module |
 | `settings` | The settings |
 | `signal`, `onClose(fn)` | The end of the panel. What was asked for through `planar` ends by itself, a timer or a listener on `window` does not |
@@ -82,6 +87,7 @@ A module uses only its element and `planar`. It never imports the core or anothe
 | `ask(title, { text, ok, danger, fields })` | A question. A promise of the fields' values, or null |
 | `toast(text)`, `fail(error)` | |
 | `icon(name)` | One of the core's, or your own: a path for 20 by 20 |
+| `filename(path)`, `filaments(meta)`, `day(s)`, `bytes(n)`, `color(v)` | A file's name that keeps its end, what a print file needs for each tool, a date, a size, a colour |
 | `title`, `duration`, `clock`, `quote` | `fan_generic nevermore` to "Nevermore", seconds to "1 h 10", a time, a value for a G-code parameter |
 
 Classes to use: `.card` (paper) or `.equip` (always dark) around a panel, `.ph` for its first line, `.in` for the rest,

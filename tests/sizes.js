@@ -32,8 +32,8 @@ function look() {
     seen.forEach((e, i) => {
         const r = box[i]
         if (r.bottom > H + 1 || r.top < -1 || r.right > W + 1 || r.left < -1) out.add('off the screen: ' + name(e))
-        if (e.clientWidth && !e.matches('svg,input,canvas') && e.scrollWidth > e.clientWidth + 1 && !(ellipsis(e) && e.clientWidth > 0.55 * e.scrollWidth)) out.add('text is cut: ' + name(e))
-        if (e.matches('button') && (r.height < 27 || r.width < 24)) out.add(`small button ${Math.round(r.width)}x${Math.round(r.height)}: ` + name(e))
+        if (e.clientWidth && !e.matches('svg,input,canvas') && e.scrollWidth > e.clientWidth + 1 && !e.closest('.fname') && !(ellipsis(e) && e.clientWidth > 0.55 * e.scrollWidth)) out.add('text is cut: ' + name(e))
+        if (e.matches('button:not(.block)') && (r.height < 27 || r.width < 24)) out.add(`small button ${Math.round(r.width)}x${Math.round(r.height)}: ` + name(e))
         for (let a = e.parentElement; a && a !== document.body; a = a.parentElement) {
             const s = getComputedStyle(a), q = a.getBoundingClientRect()
             if (s.overflowX === 'visible' && s.overflowY === 'visible') continue

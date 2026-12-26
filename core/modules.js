@@ -69,6 +69,18 @@ export function createModules(entries, { link, printer = '', settings = {}, onCh
             get objects() { return link.objects },
             get printing() { return link.printing },
             url: link.url,
+            // The address of a print file, and of its picture that is at least `min` wide, or else the biggest.
+            file: (path) => `${link.url}/server/files/gcodes/${path.split('/').map(encodeURIComponent).join('/')}`,
+            thumbnail(path, meta, min) {
+                const all = [...(meta?.thumbnails ?? [])].sort((a, b) => a.width - b.width), t = all.find((x) => x.width >= min) ?? all.at(-1)
+                return t ? this.file([...path.split('/').slice(0, -1), t.relative_path].join('/')) + `?${Math.round(meta.modified ?? 0)}` : null
+            },
+            // What is in a tool, from the variables of its macro. Watch those to know when it changes.
+            holds(tool) {
+                const name = link.objects.find((o) => o.toLowerCase() === 'gcode_macro t' + tool), m = link.status[name] ?? {}
+                return { color: ui.color(m.color), material: m.material || '', spool: m.spool_id ?? null }
+            },
+            go: (page = '') => { location.hash = `#/${encodeURIComponent(printer)}${page && '/' + page}` },
             printer,
             ui: {
                 ...ui,

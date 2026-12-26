@@ -89,6 +89,27 @@ export function duration(s) {
 }
 export const clock = (date = Date.now(), seconds) => new Date(date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', ...(seconds && { second: '2-digit' }) })
 
+export const day = (s) => { const d = new Date(s * 1000), days = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(d).setHours(0, 0, 0, 0)) / 864e5); return days === 0 ? 'today' : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', ...(days > 300 && { year: '2-digit' }) }) }
+export const bytes = (n) => { const i = Math.min(4, Math.floor(Math.log10(Math.max(1, n)) / 3)); return `${(n / 1000 ** i).toFixed(i > 1 && n / 1000 ** i < 10 ? 1 : 0)} ${['B', 'kB', 'MB', 'GB', 'TB'][i]}` }
+// The name of a print file. Too long, it loses its middle: the end often has the version.
+export function filename(path) {
+    const n = path.replace(/^.*\//, '').replace(/\.gcode$/i, ''), at = n.length > 16 ? n.length - 7 : n.length
+    return h('b.fname', { title: path }, h('span.ell', n.slice(0, at)), h('span', n.slice(at)))
+}
+export const color = (v) => { const hex = /^#?([0-9a-f]{6})/i.exec(v ?? ''); return hex ? '#' + hex[1] : null }
+// What a print file needs, from its metadata: [{ tool, type, color, grams }].
+export function filaments(meta) {
+    // OrcaSlicer's list is JSON, that of others is split by semicolons.
+    const v = meta?.filament_type ?? ''
+    let types
+    try { types = [JSON.parse(v)].flat() } catch { types = String(v).split(';') }
+    types = types.map((t) => String(t).trim())
+    const grams = meta?.filament_weights ?? [], colors = meta?.filament_colors ?? [], n = Math.max(types[0] ? types.length : 0, colors.length, grams.length)
+    const known = grams.length === n && n > 1
+    return Array.from({ length: n }, (_, tool) => ({ tool, type: types[tool] ?? (types.length === 1 ? types[0] : ''), color: color(colors[tool]), grams: known || n === 1 ? grams[tool] ?? null : null }))
+        .filter((f) => (meta.referenced_tools?.length ? meta.referenced_tools.includes(f.tool) : !known || f.grams > 0))
+}
+
 // ---- Messages
 
 export function toast(text, kind = '') {

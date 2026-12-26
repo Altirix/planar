@@ -1,0 +1,6 @@
+{
+  "name": "Files", "api": 1, "icon": "folder", "style": "style.css",
+  "panels": { "queue": { "name": "Queue", "icon": "clock", "sizes": [[3, 3], [3, 4], [6, 3], [6, 4]] } },
+  "pages": { "all": { "name": "Files" } },
+  "fills": { "start": "start" }
+}

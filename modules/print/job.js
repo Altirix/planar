@@ -4,8 +4,6 @@ export function createJob(planar) {
     const seen = planar.store.get('tools', { file: '', at: [] }) // which tool printed which layer, as far as this page saw it
     const heard = []
     const S = () => planar.status
-    // OrcaSlicer's list is JSON, that of others is split by semicolons.
-    const materials = () => { const v = meta.filament_type ?? ''; try { return [JSON.parse(v)].flat() } catch { return v.split(';') } }
     const job = {
         get meta() { return meta },
         on: (fn) => heard.push(fn),
@@ -37,9 +35,8 @@ export function createJob(planar) {
         },
         // The colour and material of a tool: from its macro's variables, else from the file.
         filament(t) {
-            const name = Object.keys(S()).find((o) => o.toLowerCase() === 'gcode_macro t' + t), m = S()[name] ?? {}
-            const color = m.color || meta.filament_colors?.[t], hex = /^#?([0-9a-f]{6})/i.exec(color ?? '')
-            return { color: hex ? '#' + hex[1] : null, material: m.material || materials()[t] || '', spool: m.spool_id ?? null }
+            const has = planar.holds(t), f = has.color && has.material ? null : planar.ui.filaments(meta).find((x) => x.tool === t)
+            return { color: has.color ?? f?.color ?? null, material: has.material || f?.type || '', spool: has.spool }
         },
     }
     planar.watch({ print_stats: ['filename', 'state', 'info'] }, async (s) => {

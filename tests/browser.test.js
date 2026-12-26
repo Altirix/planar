@@ -160,6 +160,6 @@ test('an own layout from the printer replaces the one from git', async () => {
 test('a phone keeps the first panel, and gets tabs for the others', async () => {
     const page = await visit(moonraker(), { width: 390, height: 844 })
     await text(page, '#heat', '25')
-    assert.deepEqual(await page.locator('#tabs button').allTextContents(), ['Crash'])
+    assert.deepEqual(await page.locator('#tabs .tabs button').allTextContents(), ['Crash'])
     await text(page, '.panel:last-child', 'fine 25')
 })

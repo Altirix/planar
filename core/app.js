@@ -2,7 +2,7 @@
 import { createLink } from './link.js'
 import { createModules } from './modules.js'
 import * as grid from './grid.js'
-import { button, clock, closeDialogs, fail, h, icon, put, tabs } from './ui.js'
+import { button, clock, closeDialogs, fail, filename, h, icon, put, tabs } from './ui.js'
 
 const config = JSON.parse(document.getElementById('planar').textContent)
 const $ = (id) => document.getElementById(id)
@@ -51,7 +51,7 @@ function open(i) {
     const usable = () => Object.keys(config.modules).filter(modules.usable).join()
     let was = usable()
     link.on('objects', () => { if (usable() !== was) { was = usable(); shown = null; actions() } route() })
-    link.watch({ print_stats: ['filename'] }, ({ print_stats: p }) => put($('sub'), p?.filename?.replace(/\.gcode$/i, '') ?? ''))
+    link.watch({ print_stats: ['filename'] }, ({ print_stats: p }) => $('sub').replaceChildren(p?.filename ? filename(p.filename) : ''))
     put($('title'), printer.name)
     put($('sub'), '')
     // The panels are drawn right after this.

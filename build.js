@@ -11,7 +11,8 @@ import { API } from './core/modules.js'
 
 const HOME = dirname(fileURLToPath(import.meta.url))
 // Opened by the core: `header` is next to the title, the filler gets an element.
-const SLOTS = ['header']
+// `start` asks before a print, the filler gets the path of the file. Any module calls it with `planar.slot('start', path)`.
+const SLOTS = ['header', 'start']
 const FIELDS = ['name', 'api', 'icon', 'script', 'style', 'needs', 'panels', 'pages', 'slots', 'fills', 'settings']
 
 export function check(modules, config) {
