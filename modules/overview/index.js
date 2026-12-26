@@ -24,7 +24,7 @@ function tile(p) {
     let stop, shown = ''
     const cams = new Map()
     const picture = () => {
-        const cam = [...cams.values()].flat()[0], thumb = !cam && p.printing ? p.thumbnail(p.status.print_stats.filename, job.meta, 200) : null, key = cam ? 'cam' + cam.id : thumb ?? ''
+        const cam = [...cams.values()].flat().find((c) => !c.late), thumb = !cam && p.printing ? p.thumbnail(p.status.print_stats.filename, job.meta, 200) : null, key = cam ? 'cam' + cam.id : thumb ?? ''
         if (key === shown && view.firstChild) return
         shown = key
         stop?.(); stop = null

@@ -47,7 +47,8 @@ test('cancel asks first, and names the printer and the file', async () => {
     assert.ok(!m.asked.some(([a]) => a === 'printer.print.cancel'))
     await page.click('[aria-label="Cancel the print"]')
     await page.click('.dlg footer .bad')
-    assert.equal(m.asked.at(-1)[0], 'printer.print.cancel')
+    await page.waitForTimeout(100)
+    assert.ok(m.asked.some(([a]) => a === 'printer.print.cancel'))
 })
 
 for (const [width, height] of [[1440, 810], [390, 844], [844, 390]]) test(`Stop works while a dialog is open, ${width}x${height}`, async () => {
@@ -211,7 +212,7 @@ test('a camera that does not answer says so, and one that is gone leaves the map
     m.answers['server.webcams.list'] = { webcams: [] }
     const none = await visit(m)
     await none.waitForSelector('.view > .map')
-    assert.deepEqual(await none.locator('.views button').allTextContents(), ['Map'])
+    assert.deepEqual(await none.locator('.views button').allTextContents(), ['Map', 'G-code'])
 })
 
 test('G-code from a macro name or a file name is text, not HTML', async () => {

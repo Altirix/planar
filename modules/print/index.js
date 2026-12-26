@@ -34,7 +34,7 @@ export function main(el, planar) {
     }
     const others = new Map()
     const fill = () => {
-        list = [...[...others.values()].flat(), ...own]
+        list = [...[...others.values()].flat(), ...own].sort((a, b) => !!a.late - !!b.late)
         views.replaceChildren(...list.map((v) => h('button', { type: 'button', data: { v: v.id }, onclick: () => pick(v.id) }, v.name)))
         pick(planar.store.get('view'), false)
     }

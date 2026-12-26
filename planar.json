@@ -1,5 +1,5 @@
 {
-  "modules": ["print", "camera", "heat", "macros", "move", "fans", "height", "files", "tune", "history", "console", "machine", "helpers", "overview", "continue", "lanes", "spools"],
+  "modules": ["print", "camera", "heat", "macros", "move", "fans", "height", "files", "gcode", "tune", "history", "console", "machine", "helpers", "overview", "continue", "lanes", "spools"],
   "layouts": {
     "wide": [
       { "id": "print.main", "x": 1, "y": 1, "w": 9, "h": 8 }, { "id": "heat.main", "x": 1, "y": 9, "w": 9, "h": 4 },

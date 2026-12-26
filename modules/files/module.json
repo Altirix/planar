@@ -2,6 +2,6 @@
   "name": "Files", "api": 1, "icon": "folder", "style": "style.css",
   "panels": { "queue": { "name": "Queue", "icon": "clock", "sizes": [[3, 3], [3, 4], [6, 3], [6, 4]] } },
   "pages": { "all": { "name": "Files" } },
-  "slots": { "lanes": "The lanes of a filament unit, for the question before a print: { lanes, assign, want, read }, or null" },
+  "slots": { "lanes": "The lanes of a filament unit, for the question before a print: { lanes, assign, want, read }, or null", "file": "An entry in the menu of a file. Gets its path, returns { name, icon, run }" },
   "fills": { "start": "start" }
 }

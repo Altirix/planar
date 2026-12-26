@@ -71,8 +71,10 @@ export function all(el, planar) {
         await planar.run(lines.filter(Boolean).join('\n'))
         toast('Heating')
     }
-    const menu = (f) => {
+    const menu = async (f) => {
+        const more = (await planar.slot('file', full(f.filename))).map((o) => [o.value.name, o.value.icon, o.value.run])
         const d = dialog(plain(f.filename), h('.menu', [
+            ...more,
             ['Preheat for it', 'heat', () => preheat(f), true], ['Rename or move', 'edit', () => rename(f.filename)], ['Copy', 'copy', () => copy(f.filename)],
             ['Read it again', 'past', () => call('server.files.metascan', { filename: full(f.filename) }).then(load)], ['Delete', 'bin', () => remove([f.filename])],
         ].map(([t, i, fn, idle]) => button(t, () => { d.close(); return Promise.resolve(fn()).catch(fail) }, { icon: i, idle })),

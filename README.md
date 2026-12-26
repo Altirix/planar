@@ -4,7 +4,7 @@ A web interface for Klipper printers that opens fast. A small core, and modules 
 Moonraker and replaces Mainsail and Fluidd. There is no config editor and no updater: both belong in git.
 
 **State:** these work: the print page with camera, tools, heat, macros, move, fans, height, limits and console, files with
-the queue, bed mesh and tuning, history, the machine page with the way of saved values to git, the questions Klipper
+the queue, the G-code view, bed mesh and tuning, history, the machine page with the way of saved values to git, the questions Klipper
 asks, all printers on one page, changing the layout, filament units with Happy Hare or AFC, and going on with a print
 after a crash. Tested in Chromium with a made-up Moonraker that answers like a real one, and in the simulator with real
 Klipper. Not on a printer yet, not with a real filament unit, and not in Safari or Firefox.

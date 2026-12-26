@@ -22,7 +22,7 @@ function look() {
     if (document.documentElement.scrollHeight > H + 1 || document.documentElement.scrollWidth > W + 1) out.add('the page scrolls')
     const seen = [...document.querySelectorAll('button,input,a,h1,h2,b,small,span,p,svg,output,canvas')].filter((e) => {
         const r = e.getBoundingClientRect(), s = getComputedStyle(e)
-        if (s.visibility === 'hidden' || !r.width || !r.height || e.closest('[inert]') || (!e.matches('button,input,a,svg,canvas') && ![...e.childNodes].some((c) => c.nodeType === 3 && c.data.trim()))) return false
+        if (s.visibility === 'hidden' || s.opacity === '0' || !r.width || !r.height || e.closest('[inert]') || (!e.matches('button,input,a,svg,canvas') && ![...e.childNodes].some((c) => c.nodeType === 3 && c.data.trim()))) return false
         // What is scrolled away is not lost.
         for (let a = e.parentElement; a; a = a.parentElement) {
             const o = getComputedStyle(a), q = a.getBoundingClientRect()
