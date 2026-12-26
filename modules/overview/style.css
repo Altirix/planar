@@ -36,3 +36,4 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;mi
 .many .tiles{overflow-y:auto;scrollbar-width:none;grid-auto-rows:minmax(186px,1fr)}
 @container pan (max-height:1000px){.many .day{display:none}.over.many{grid-template-rows:auto minmax(0,1fr)}}
 @container pan (max-width:350px){.halt{font-size:0;gap:0}.acts .short{min-width:40px}}
+@container pan (max-width:760px) and (min-aspect-ratio:1/1){.many .file{display:none}}
