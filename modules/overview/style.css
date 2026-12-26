@@ -3,7 +3,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;mi
 .tiles{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));grid-auto-rows:minmax(0,1fr);min-height:0;overflow:hidden}
 .tile{display:flex;flex-direction:column;gap:12px;padding:12px 16px 16px;min-width:0;min-height:0;border-left:1px solid var(--equip-line);margin-left:-1px;color:var(--on-equip)}
 .name{display:flex;align-items:center;justify-content:space-between;gap:12px;color:inherit;text-decoration:none;min-height:24px}.name:hover b{text-decoration:underline}.file{min-width:0;overflow:hidden;color:var(--muted);font-size:13px}.file b{font-weight:400}.name>b{flex:0 0 auto;max-width:70%}
-.view2{flex:1 1 0;min-height:0;display:grid;grid-template:minmax(0,1fr)/auto minmax(0,1fr);gap:10px}.layers{width:52px;height:100%}.layers[hidden]+.pic{grid-column:1/-1}
+.view2{flex:1 1 0;min-height:0;display:grid;grid-template:minmax(0,1fr)/auto minmax(0,1fr);gap:10px}.layers{width:52px;height:100%}.layers.none{background:repeating-linear-gradient(#22241e 0 3px,transparent 3px 5px)}
 .pic{grid-column:2;position:relative;overflow:hidden;border-radius:2px;background:#131411;display:grid;place-items:center;color:#44473d;min-height:0}.pic img{width:100%;height:100%;object-fit:contain;min-height:0}.pic>.ic{width:32px;height:32px}
 .big{display:flex;align-items:baseline;justify-content:space-between;white-space:nowrap;line-height:36px}.big>b{font-size:34px;letter-spacing:-.03em}.big>b small{font-size:19px}.when span{font-size:20px}.when small{margin-right:8px;font-size:13px}
 [data-state=free] .big>b{color:var(--ok)}[data-state=down] .big>b{color:var(--danger)}[data-state=wait] .big>b{color:var(--muted)}[data-state=paused] .when span{color:var(--warn)}
@@ -24,13 +24,18 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;mi
 @container pan (max-height:560px){.day{display:none}.over{grid-template-rows:auto minmax(0,1fr)}}
 @container pan (max-height:420px){.mid{display:none}.over{gap:6px}header{min-height:28px}}
 @container pan (max-width:760px){.acts .short{font-size:0;gap:0}.acts .btn.short .ic{display:block!important}}
+/* The same thing is at the same height in every tile. What needs a person lies on the picture, so it moves nothing. */
+@container pan (min-width:760.1px) or (min-aspect-ratio:1001/1000){
+.over:not(.many) .tiles{grid-template-rows:auto minmax(0,1fr) repeat(3,auto)}.over:not(.many) .tile{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:subgrid;grid-row:span 5}
+.over:not(.many) .tile>*{grid-column:1}.over:not(.many) .tile>:is(.view2,.alarm){grid-row:2}.over:not(.many) .big{grid-row:3}.over:not(.many) .mid{grid-row:4}.over:not(.many) .tile>.acts{grid-row:5}.over:not(.many) .alarm{align-self:end;z-index:1;margin-left:62px;border-radius:0 0 2px 2px}}
+@container pan (max-width:1000px) and (min-width:760.1px){.over:not(.many) .alarm{margin-left:46px}}
 /* Upright: a row for each printer, the picture on the left */
 @container pan (max-width:760px) and (max-aspect-ratio:1/1){
 .over{gap:8px}header h1{font-size:17px}.tally{gap:12px;font-size:13px}.tally .ic{width:15px}
 .tiles{grid-template-columns:minmax(0,1fr);grid-auto-rows:minmax(148px,1fr);overflow-y:auto;scrollbar-width:none}
 .tile{display:grid;grid-template:auto auto minmax(0,1fr) auto/minmax(0,38%) minmax(0,1fr);gap:4px 12px;border:0;border-top:1px solid var(--equip-line);margin:0;padding:8px 12px 10px}.tile:first-child{border:0}
 .name{grid-column:1/-1}.view2{grid-row:2/5}.layers{width:22px}.view2{gap:6px}.big{grid-column:2}.big>b{font-size:26px}.big{line-height:28px}.when span{font-size:16px}.alarm{grid-column:2;grid-row:3;align-self:center;padding:2px 8px;gap:6px}.tile .acts{grid-column:2;grid-row:4}.acts .btn{padding:0 8px}
-.mid{grid-column:2;grid-row:3;min-height:0;align-content:center;overflow:hidden}.tools{display:none}.alarm:not([hidden])~.mid{display:none}.heat{font-size:13px;line-height:16px}
+.mid{grid-column:2;grid-row:3;min-height:0;align-content:center;overflow:hidden}.tools,.heat:nth-child(n+3){display:none}.alarm:not([hidden])~.mid{display:none}.heat{font-size:13px;line-height:16px}
 .lane{grid-template-columns:70px minmax(0,1fr);gap:8px;font-size:12px}.day{padding:6px 12px}}
 @container pan (max-width:760px) and (max-aspect-ratio:1/1) and (max-height:620px){.day{display:none}.over{grid-template-rows:auto minmax(0,1fr)}.mid{display:none}.tiles{grid-auto-rows:minmax(142px,1fr)}}
 .many .tiles{overflow-y:auto;scrollbar-width:none;grid-auto-rows:minmax(186px,1fr)}

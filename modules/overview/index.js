@@ -18,7 +18,7 @@ function tile(p) {
     const file = h('span.file'), name = h('a.name', { href: '#/' + encodeURIComponent(p.printer) }, h('b.ell', p.printer), file)
     const layers = h('canvas.layers', { role: 'img' }), view = h('.pic'), big = h('b'), left = h('small'), end = h('span'), alarm = h('p.alarm', { hidden: true }, icon('warn'), h('b.ell'))
     const tools = h('.tools'), heats = h('.heats'), acts = h('.acts')
-    const root = h('section.tile', { ariaLabel: p.printer }, name, h('.view2', layers, view), h('.big', big, h('.when', left, end)), alarm, h('.mid', tools, heats), acts)
+    const root = h('section.tile', { ariaLabel: p.printer }, name, h('.view2', layers, view), h('.big', big, h('.when', left, end)), alarm, h('.mid', heats, tools), acts)
 
     // ---- The picture: a camera, else what it prints
     let stop, shown = ''
@@ -51,7 +51,8 @@ function tile(p) {
         const doing = !up ? (['shutdown', 'error', 'disconnected'].includes(st) ? 'down' : 'wait') : runs ? (paused ? 'paused' : 'runs') : 'free'
         root.dataset.state = doing
         if (did !== (did = doing)) acts.replaceChildren(...{ runs: [pause, cancel, halt], paused: [resume, cancel, halt], free: [print, halt], down: [start], wait: [] }[doing])
-        layers.hidden = !runs
+        // Without a print the place of its layers stays, so the pictures of all printers line up.
+        layers.classList.toggle('none', !runs)
         if (runs) {
             const part = String(Math.floor(job.progress() * 100)), rest = job.remaining()
             if (big.firstChild?.data !== part) big.replaceChildren(part, h('small', '%'))
@@ -72,12 +73,12 @@ function tile(p) {
         const want = [numbers.length > 1 ? numbers.join() : 'one', !!s.heater_bed, chamber, up].join()
         if (want !== key) {
             key = want
-            parts = { tools: numbers.length > 1 ? numbers.map(spool) : [], hot: numbers.length > 1 || !s.extruder ? null : heat('nozzle', 'extruder', 300), bed: s.heater_bed && heat('bed', 'heater_bed'), air: chamber && heat('box', chamber, 80) }
+            parts = { tools: numbers.length > 1 ? numbers.map(spool) : [], hot: !s.extruder ? null : heat('nozzle', 'extruder', 300), bed: s.heater_bed && heat('bed', 'heater_bed'), air: chamber && heat('box', chamber, 80) }
             tools.replaceChildren(...parts.tools.map((t) => t.e)); tools.hidden = !parts.tools.length
             heats.replaceChildren(...[parts.hot, parts.bed, parts.air].filter(Boolean).map((x) => x.e))
         }
         parts.tools.forEach((t, i) => { const n = numbers[i], own = Object.keys(s).find((o) => /^tool /.test(o) && s[o].tool_number === n), x = s[s[own]?.extruder || (n ? 'extruder' + n : 'extruder')]; put(t.temp, x ? Math.round(x.temperature) + '°' : '–'); t.ring.style.stroke = job.filament(n).color ?? '#5c5e56'; t.e.classList.toggle('on', s.toolchanger?.tool_number === n) })
-        if (parts.hot && s.extruder) parts.hot.set(s.extruder)
+        if (parts.hot) parts.hot.set(s[s.toolhead?.extruder] ?? s.extruder)
         if (parts.bed) parts.bed.set(s.heater_bed)
         if (parts.air) parts.air.set(s[chamber])
         picture()
