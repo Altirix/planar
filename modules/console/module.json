@@ -1,0 +1,5 @@
+{
+  "name": "Console", "api": 1, "icon": "term", "style": "style.css",
+  "panels": { "main": { "sizes": [[3, 3], [3, 4], [3, 5], [6, 3], [3, 6], [6, 4], [9, 3], [6, 6]] } },
+  "pages": { "all": { "name": "Console" } }
+}

@@ -1,6 +1,7 @@
 // The module loader. A module is a manifest that came with the page, and a script that is fetched when something of it
 // is shown. What a module can do is in docs/modules.md, all of it goes through the object made in `api`.
 import { matches } from './link.js'
+import * as ui from './ui.js'
 
 export const API = 1
 
@@ -10,7 +11,17 @@ export function fits(needs, have) {
     return (needs?.all ?? []).every(one) && (!needs?.any || needs.any.some(one))
 }
 
-export function createModules(entries, { link, settings = {}, onChange = () => {}, load = (src) => import(src) }) {
+// One rule for all modules: what would harm a running print is off meanwhile, and says why.
+function button(link, signal, label, fn, options = {}) {
+    const b = ui.button(label, fn, options)
+    if (!options.idle) return b
+    const set = () => b.lock(link.printing ? (options.name ?? label) + ': not during a print' : null, 'print')
+    link.on('printing', set, signal)
+    set()
+    return b
+}
+
+export function createModules(entries, { link, printer = '', settings = {}, onChange = () => {}, load = (src) => import(src) }) {
     const failed = new Map() // module id: the error
     const loads = new Map()
     const have = () => [...link.objects, ...link.components]
@@ -26,13 +37,16 @@ export function createModules(entries, { link, settings = {}, onChange = () => {
     function script(id) {
         if (!loads.has(id)) {
             const { src, style, tries = 0 } = entries[id]
+            let looks
             if (style && !document.querySelector(`link[data-module="${id}"]`)) {
                 const css = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: style })
                 css.dataset.module = id
+                // Drawn after its style, so nothing jumps. Without it is better than not at all.
+                looks = new Promise((done) => { css.onload = css.onerror = done })
                 document.head.append(css)
             }
             // A browser keeps a failed import for good, so another try needs another address.
-            const p = load(tries ? `${src}?${tries}` : src)
+            const p = Promise.all([load(tries ? `${src}?${tries}` : src), looks]).then(([m]) => m)
             p.catch(() => { loads.delete(id); entries[id].tries = tries + 1 })
             loads.set(id, p)
         }
@@ -52,10 +66,26 @@ export function createModules(entries, { link, settings = {}, onChange = () => {
             settings: { ...entries[id].manifest.settings, ...settings[id] },
             get state() { return link.state },
             get status() { return link.status },
+            get objects() { return link.objects },
+            get printing() { return link.printing },
+            url: link.url,
+            printer,
+            ui: {
+                ...ui,
+                button: (...a) => button(link, signal, ...a),
+                // It ends with the panel that opened it, and gets the style of the module.
+                dialog: (...a) => { const d = ui.dialog(...a); d.el.classList.add('m-' + id); signal.addEventListener('abort', d.close, { once: true, signal: d.signal }); return d },
+            },
+            store: {
+                get: (key, other) => { try { return JSON.parse(localStorage.getItem(`planar.${id}.${key}`)) ?? other } catch { return other } },
+                set: (key, value) => { try { localStorage.setItem(`planar.${id}.${key}`, JSON.stringify(value)) } catch { /* private window */ } },
+            },
+            config: link.config,
+            commands: link.commands,
             has: link.has,
             call: link.call,
             run: link.run,
-            watch: (wanted, fn) => link.watch(wanted, fn, { signal, failed: broke }),
+            watch: (wanted, fn, until) => link.watch(wanted, fn, { signal: until ? AbortSignal.any([signal, until]) : signal, failed: broke }),
             on: (name, fn) => link.on(name, guard(fn), signal),
             onClose: (fn) => signal.addEventListener('abort', fn, { once: true }),
             slot: (name, ...args) => slot(name, signal, ...args),
@@ -104,16 +134,11 @@ export function createModules(entries, { link, settings = {}, onChange = () => {
         return end
     }
 
-    return { entries, failed, usable, panel, panels: () => list('panels'), pages: () => list('pages'), mount, slot }
+    // Once everything that was asked for so far is here and has started.
+    const settled = async () => { await Promise.allSettled([...loads.values()]); await new Promise((r) => setTimeout(r)) }
+    return { entries, failed, settled, usable, panel, panels: () => list('panels'), pages: () => list('pages'), mount, slot }
 }
 
 function stopped(name, again) {
-    const box = document.createElement('div'), text = document.createElement('b'), b = document.createElement('button')
-    box.className = 'stopped'
-    text.textContent = `${name} stopped`
-    b.type = 'button'
-    b.textContent = 'Start again'
-    b.onclick = again
-    box.append(text, b)
-    return box
+    return ui.h('.stopped', ui.icon('warn'), ui.h('b', `${name} stopped`), ui.button('Start again', again, { icon: 'past' }))
 }

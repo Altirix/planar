@@ -25,7 +25,9 @@ export function createLink(url, { socket: early, storage = globalThis.localStora
         objects: remembered(key) ?? [],
         components: [],
         status: {},
-        call, run, watch, on, start, close,
+        call, run, watch, on, start, close, config, commands, hold,
+        // Paused counts too: the print is still on the bed.
+        get printing() { return ['printing', 'paused'].includes(link.status.print_stats?.state) },
         has: (name) => link.objects.some((o) => matches(name, o)) || link.components.includes(name),
         stop,
     }
@@ -77,8 +79,7 @@ export function createLink(url, { socket: early, storage = globalThis.localStora
     function subscription() {
         const all = {}
         for (const w of watchers) for (const [pattern, fields] of Object.entries(w.wanted)) {
-            // Klipper answers {} for an object it does not have, so a plain name needs no check.
-            const names = pattern.endsWith(' *') ? link.objects.filter((o) => matches(pattern, o)) : [pattern]
+            const names = link.objects.length ? link.objects.filter((o) => matches(pattern, o)) : pattern.endsWith(' *') ? [] : [pattern]
             for (const n of names) all[n] = fields && all[n] !== null ? [...new Set([...all[n] ?? [], ...fields])] : null
         }
         return all
@@ -89,10 +90,17 @@ export function createLink(url, { socket: early, storage = globalThis.localStora
         planned = true
         queueMicrotask(() => { planned = false; subscribe().catch((e) => console.error(e)) })
     }
+    let waiting = false, more = false, held = null
+    // On a first visit nobody knows yet what the modules will read. Waits for them, but not for long.
+    function hold(modules) {
+        const mine = held = Promise.race([modules, new Promise((r) => setTimeout(r, 1000))]).catch(() => {}).then(() => { if (held === mine) { held = null; plan() } })
+    }
     const covers = (have, want) => Object.entries(want).every(([n, f]) => n in have && (have[n] === null || (f !== null && f.every((k) => have[n].includes(k)))))
     // More than needed is no problem for a moment: panels come and go. After that, ask for exactly what is read.
     async function subscribe(exact = false) {
-        if (socket?.readyState !== 1) return
+        if (socket?.readyState !== 1 || (held && !guess)) return
+        // Klipper answers one at a time, a quarter of a second apart. So one waits, and takes along what came meanwhile.
+        if (waiting) { more = true; return }
         let objects = subscription()
         clearTimeout(prune)
         prune = setTimeout(() => subscribe(true).catch((e) => console.error(e)), 3000)
@@ -102,11 +110,15 @@ export function createLink(url, { socket: early, storage = globalThis.localStora
         if (!sent && !Object.keys(objects).length) return
         const asked = sent = objects
         let result
+        waiting = true
         try { result = await call('printer.objects.subscribe', { objects }) } catch (e) {
             // Klipper is not up yet. The state check asks again when it is.
             if (sent === asked) sent = null
             if (link.state === 'ready') throw e
             return
+        } finally {
+            waiting = false
+            if (more) { more = false; plan() }
         }
         if (sent !== asked) return
         for (const name of Object.keys(link.status)) if (!(name in objects)) delete link.status[name]
@@ -119,7 +131,8 @@ export function createLink(url, { socket: early, storage = globalThis.localStora
     }
 
     function merge(status) {
-        const names = Object.keys(status).filter((n) => Object.keys(status[n]).length)
+        // For an object that it does not have, Klipper answers with nothing, or with null in each field.
+        const names = Object.keys(status).filter((n) => Object.keys(status[n]).length && (!link.objects.length || link.objects.includes(n)))
         if (!names.length) return
         for (const n of names) link.status[n] = { ...link.status[n], ...status[n] }
         if (changed) { names.forEach((n) => changed.add(n)); return }
@@ -144,6 +157,12 @@ export function createLink(url, { socket: early, storage = globalThis.localStora
         emit('command', script)
         return call('printer.gcode.script', { script })
     }
+    // The printer's settings, as Klipper reads them. Big, so it is fetched once, and only for who asks.
+    let settings, help
+    // Every command that this printer knows, with a line on what it does.
+    function commands() { return help ??= call('printer.gcode.help').catch((e) => { help = null; throw e }) }
+    function config() { return settings ??= call('printer.objects.query', { objects: { configfile: ['settings'] } })
+        .then((r) => r.status.configfile?.settings ?? {}, (e) => { settings = null; throw e }) }
     // Stop needs nothing but a network: without a socket it goes over HTTP.
     async function stop() {
         if (socket?.readyState === 1) return call('printer.emergency_stop')
@@ -165,7 +184,7 @@ export function createLink(url, { socket: early, storage = globalThis.localStora
         }
         const first = m.params?.[0]
         if (m.method === 'notify_status_update') return merge(first)
-        if (m.method === 'notify_klippy_ready') { sent = null; return void check() }
+        if (m.method === 'notify_klippy_ready') { sent = null; settings = help = null; return void check() }
         if (m.method === 'notify_klippy_shutdown') return void check()
         if (m.method === 'notify_klippy_disconnected') { sent = null; round++; return setState('disconnected') }
         emit(m.method, first)
@@ -175,6 +194,12 @@ export function createLink(url, { socket: early, storage = globalThis.localStora
         link.state = state
         link.message = message
         emit('state', state)
+    }
+
+    // Whether a print runs decides what may be used, so it is always asked for.
+    let printing = false
+    function watchPrint() {
+        watch({ print_stats: ['state', 'filename'] }, () => { if (link.printing !== printing) { printing = link.printing; emit('printing', printing) } })
     }
 
     async function check() {
@@ -229,6 +254,7 @@ export function createLink(url, { socket: early, storage = globalThis.localStora
     }
 
     function start() {
+        watchPrint()
         connect(early)
         early = undefined
         globalThis.document?.addEventListener('visibilitychange', woke)

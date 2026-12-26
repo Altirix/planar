@@ -10,10 +10,12 @@ import { sizesFor, inside, overlaps } from './core/grid.js'
 import { API } from './core/modules.js'
 
 const HOME = dirname(fileURLToPath(import.meta.url))
+// Opened by the core: `header` is next to the title, the filler gets an element.
+const SLOTS = ['header']
 const FIELDS = ['name', 'api', 'icon', 'script', 'style', 'needs', 'panels', 'pages', 'slots', 'fills', 'settings']
 
 export function check(modules, config) {
-    const errors = [], slots = new Set(Object.values(modules).flatMap((m) => Object.keys(m.manifest.slots ?? {})))
+    const errors = [], slots = new Set([...SLOTS, ...Object.values(modules).flatMap((m) => Object.keys(m.manifest.slots ?? {}))])
     for (const [id, { manifest: m }] of Object.entries(modules)) {
         const bad = (t) => errors.push(`${id}: ${t}`)
         if (!/^[a-z][a-z0-9-]*$/.test(id)) bad('the folder name may have small letters, digits and dashes')
@@ -66,7 +68,7 @@ export function build(configFile, out) {
     if (existsSync(out) && !existsSync(join(out, 'index.html')) && readdirSync(out).length) throw new Error(`${out} is not empty and not a build`)
     rmSync(out, { recursive: true, force: true })
     mkdirSync(join(out, base, 'core'), { recursive: true })
-    for (const f of ['app.js', 'link.js', 'modules.js', 'grid.js', 'core.css']) cpSync(join(HOME, 'core', f), join(out, base, 'core', f))
+    for (const f of ['app.js', 'link.js', 'modules.js', 'grid.js', 'ui.js', 'core.css', 'fonts']) cpSync(join(HOME, 'core', f), join(out, base, 'core', f), { recursive: true })
     const entries = {}
     for (const [id, { dir, manifest: m }] of Object.entries(modules)) {
         cpSync(dir, join(out, base, 'modules', id), { recursive: true })
@@ -81,12 +83,14 @@ export function build(configFile, out) {
     const lists = [config, ...(config.printers ?? [])].flatMap((c) => [c.layouts?.wide, c.layouts?.narrow]).filter(Boolean).map((l) => new Set(l.map((o) => o.id.split('.')[0])))
     const first = Object.keys(modules).filter((id) => lists.length && lists.every((s) => s.has(id)) && !modules[id].manifest.needs)
     const head = [`<link rel="stylesheet" href="/${base}/core/core.css">`,
-        ...['link', 'modules', 'grid'].map((f) => `<link rel="modulepreload" href="/${base}/core/${f}.js">`),
-        ...first.map((id) => `<link rel="modulepreload" href="${entries[id].src}">`),
-        `<script type="module" src="/${base}/core/app.js"></script>`].join('\n')
+        ...[400, 700].map((w) => `<link rel="preload" as="font" type="font/woff2" crossorigin href="/${base}/core/fonts/pragmasevka-${w}.woff2">`),
+        ...['link', 'modules', 'grid', 'ui'].map((f) => `<link rel="modulepreload" href="/${base}/core/${f}.js">`),
+        ...first.flatMap((id) => [`<link rel="modulepreload" href="${entries[id].src}">`, entries[id].style && `<link rel="stylesheet" data-module="${id}" href="${entries[id].style}">`]),
+        `<script type="module" src="/${base}/core/app.js"></script>`].filter(Boolean).join('\n')
     const page = { ...config, modules: entries }
     // The page opens the socket to its own printer, unless the address names another one.
-    const early = `if(!${JSON.stringify((config.printers ?? []).map((p) => encodeURIComponent(p.name)))}.some(n=>location.hash.startsWith('#/'+n))||${JSON.stringify((config.printers ?? []).map((p) => [encodeURIComponent(p.name), p.url]))}.some(([n,u])=>location.hash.split('/')[1]===n&&new URL(u,location).origin===location.origin))window.earlySocket=new WebSocket(location.origin.replace(/^http/,'ws')+'/websocket')`
+    const urls = Object.fromEntries((config.printers ?? []).map((p) => [encodeURIComponent(p.name), p.url]))
+    const early = `{const u=${JSON.stringify(urls)}[location.hash.split('/')[1]];if(!u||new URL(u,location).origin===location.origin)window.earlySocket=new WebSocket(location.origin.replace(/^http/,'ws')+'/websocket')}`
     writeFileSync(join(out, 'index.html'), readFileSync(join(HOME, 'core/index.html'), 'utf8')
         .replace('/* EARLY */', () => early.replaceAll('<', '\\x3c')).replace('/* CONFIG */', () => JSON.stringify(page).replaceAll('<', '\\u003c')).replace('<!-- HEAD -->', () => head))
     for (const f of files(out)) if (/\.(js|css|html|json|svg)$/.test(f)) writeFileSync(f + '.gz', gzipSync(readFileSync(f), { level: 9 }))

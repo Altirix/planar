@@ -1,0 +1,5 @@
+{
+  "name": "Nozzle height", "api": 1, "icon": "height", "style": "style.css",
+  "panels": { "main": { "short": "Height", "sizes": [[3, 2], [3, 3], [6, 2]] } },
+  "settings": { "steps": [-0.01, -0.005, 0.005, 0.01] }
+}

@@ -2,68 +2,23 @@
 import test, { after, before } from 'node:test'
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
-import { existsSync, mkdtempSync, readFileSync } from 'node:fs'
+import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { build } from '../build.js'
+import { moonraker as printer, text, visit as open } from './moonraker.js'
 
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT ?? 'playwright')
 const HERE = new URL('.', import.meta.url).pathname
 const out = join(mkdtempSync(join(tmpdir(), 'planar-')), 'dist')
-const TYPE = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json' }
 let browser
 before(async () => { build(join(HERE, 'planar.json'), out); browser = await chromium.launch() })
 after(() => browser.close())
 
 const OBJECTS = { webhooks: {}, extruder: { temperature: 25, target: 0 }, 'heater_generic bed2': { temperature: 30 }, toolhead: { position: [0, 0, 0] } }
 
-// One made-up printer. `m.objects` is what it has, `m.state` how Klipper is, `m.asked` every request.
-function moonraker(objects = OBJECTS) {
-    const m = { objects: structuredClone(objects), state: 'ready', asked: [], db: null, sockets: [], refuse: false, silent: false }
-    m.connect = (ws) => {
-        if (m.refuse) return ws.close()
-        m.sockets.push(ws)
-        ws.onMessage((text) => {
-            const { id, method, params } = JSON.parse(text)
-            m.asked.push([method, params])
-            if (m.silent) return
-            const ok = (result) => ws.send(JSON.stringify({ jsonrpc: '2.0', id, result })), no = (message) => ws.send(JSON.stringify({ jsonrpc: '2.0', id, error: { code: 400, message } }))
-            if (method === 'printer.info') return m.state === 'disconnected' ? no('Klippy Host not connected') : ok({ state: m.state, state_message: m.state === 'ready' ? 'Printer is ready' : 'Lost the MCU' })
-            if (method === 'server.info') return ok({ components: ['webcam'] })
-            if (method === 'printer.objects.list') return m.state === 'disconnected' ? no('Klippy Host not connected') : ok({ objects: Object.keys(m.objects) })
-            if (method === 'printer.objects.subscribe') {
-                if (m.state !== 'ready') return no('Klippy Host not connected')
-                const status = {}
-                for (const [o, f] of Object.entries(params.objects)) status[o] = Object.fromEntries(Object.entries(m.objects[o] ?? {}).filter(([k]) => !f || f.includes(k)))
-                m.subscribed = params.objects
-                return ok({ eventtime: 1, status })
-            }
-            if (method === 'server.database.get_item') return m.db ? ok({ value: m.db }) : no('Key not found')
-            ok('ok')
-        })
-    }
-    m.tell = (method, ...params) => m.sockets.at(-1).send(JSON.stringify({ jsonrpc: '2.0', method, params }))
-    return m
-}
-
-async function visit(m, { hash = '', width = 1440, height = 810, two = moonraker(), init, context } = {}) {
-    const ctx = context ?? await browser.newContext({ viewport: { width, height } }), page = await ctx.newPage()
-    page.fetched = []
-    page.errors = []
-    page.on('pageerror', (e) => page.errors.push(e.message))
-    if (init) await page.addInitScript(init)
-    await page.routeWebSocket('ws://one.test/websocket', m.connect)
-    await page.routeWebSocket('ws://two.test/websocket', two.connect)
-    await page.route('http://one.test/**', (r) => {
-        const path = new URL(r.request().url()).pathname, file = join(out, path === '/' ? 'index.html' : path)
-        page.fetched.push(path.replace(/^\/assets\/\w+\//, ''))
-        if (path === '/printer/emergency_stop') { m.asked.push(['http stop']); return r.fulfill({ body: '{}' }) }
-        return existsSync(file) ? r.fulfill({ body: readFileSync(file), contentType: TYPE[file.split('.').pop()] }) : r.fulfill({ status: 404 })
-    })
-    await page.goto('http://one.test/' + hash)
-    return page
-}
-const text = (page, sel, want) => page.waitForFunction(([s, w]) => document.querySelector(s)?.textContent.includes(w), [sel, want], { timeout: 5000 })
+const moonraker = (objects = OBJECTS) => printer(objects)
+const visit = (m, options) => open(browser, out, m, { two: moonraker(), ...options })
 
 test('shows the values, with the settings, and follows them', async () => {
     const m = moonraker(), page = await visit(m)
@@ -151,7 +106,7 @@ test('Klipper that is down says why, and the page fills when it is up', async ()
     m.state = 'shutdown'
     const page = await visit(m)
     await text(page, '#state', 'Klipper has shut down')
-    await text(page, '#state', 'Lost the MCU')
+    await text(page, '#why', 'Lost the MCU')
     m.state = 'ready'
     m.tell('notify_klippy_ready')
     await text(page, '#heat', '25')
@@ -202,10 +157,9 @@ test('an own layout from the printer replaces the one from git', async () => {
     await text(page, '#heat', '25')
 })
 
-test('a phone gets one panel and tabs', async () => {
+test('a phone keeps the first panel, and gets tabs for the others', async () => {
     const page = await visit(moonraker(), { width: 390, height: 844 })
     await text(page, '#heat', '25')
-    assert.deepEqual(await page.locator('#tabs button').allTextContents(), ['Heat', 'Crash'])
-    await page.click('#tabs >> text=Crash')
-    await text(page, '.panel', 'fine 25')
+    assert.deepEqual(await page.locator('#tabs button').allTextContents(), ['Crash'])
+    await text(page, '.panel:last-child', 'fine 25')
 })

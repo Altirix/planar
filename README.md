@@ -3,11 +3,12 @@
 A web interface for Klipper printers that opens fast. A small core, and modules for everything else. It talks to
 Moonraker and replaces Mainsail and Fluidd. There is no config editor and no updater: both belong in git.
 
-**State:** the core and the module loader work and are tested against a made-up Moonraker, not on a printer yet. There
-are no modules yet, so nothing to use. The screens are drawn, see `design/`.
+**State:** the print page works: camera and print, tools, heat, macros, move, fans, nozzle height, console. Tested in
+Chromium with a made-up Moonraker that answers like a real one, and in the simulator with real Klipper. Not on a printer
+yet, and not in Safari or Firefox. The other screens are drawn, see `design/`.
 
 ```sh
-node build.js planar.json dist   # Node 22, no packages to install
+node build.js planar.json dist   # Node 22, no packages to install. planar.json here is an example
 npm test                         # needs Playwright, PLAYWRIGHT=<path> if Node doesn't find it
 ```
 
@@ -35,7 +36,7 @@ Serve `index.html` with `no-cache`, and `assets/` as immutable: its folder is na
 | `core/` | The core, [docs/modules.md](docs/modules.md) says how a module plugs in |
 | `modules/` | The modules that come with Planar |
 | `build.js` | Checks everything and makes the folder to serve |
-| `tests/` | Layout, build, and the page in Chromium with modules that crash |
+| `tests/` | Layout, build, the page in Chromium with modules that crash, the print page, 35 window sizes |
 | `design/` | The clickable design: `python3 proto.py && node proto/snap.js` draws it into `project/`. Needs the fonts of deploy-page next to this repo |
 | `sim/` | Real Klipper and Moonraker with made-up heaters and tools. Its paths are still those of a cloud session |
 | `bench/` | How long Mainsail and a page take to open, with the findings in `notes.md` |
