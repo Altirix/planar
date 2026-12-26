@@ -41,9 +41,24 @@ export function connect(planar, changed = () => {}) {
     const body = h('.connect'), test = button('Test connection', () => check(), { icon: 'git', kind: 'primary' })
     const d = dialog('Connect to git', body, [test, button('Close', () => d.close())], { icon: 'git', width: 640 })
     let now = null
-    const copy = (what, text) => button('Copy', async () => { await copyText(text); toast(`${what} copied`) }, { icon: 'copy', small: true, name: `Copy ${what.toLowerCase()}` })
     const say = (text) => body.replaceChildren(h('p', text))
-    const line = (what, text) => h('.copy', h('code', text), copy(what, text))
+    // The whole box is the button.
+    const line = (what, text) => {
+        const code = h('code', text), mark = h('span', icon('copy'))
+        let back
+        const b = h('button.copy', { type: 'button', title: 'Click to copy', ariaLabel: `Copy ${what.toLowerCase()}` }, code, mark)
+        b.onclick = async () => {
+            try { await copyText(text) } catch {
+                getSelection().selectAllChildren(code)
+                return toast('The browser did not allow it. It is selected, press Ctrl+C.', 'bad')
+            }
+            toast(`${what} copied`)
+            mark.replaceChildren(icon('ok'))
+            clearTimeout(back)
+            back = setTimeout(() => mark.replaceChildren(icon('copy')), 2000)
+        }
+        return b
+    }
     function draw(c) {
         now = c
         test.hidden = !c
@@ -95,7 +110,7 @@ async function copyText(text) {
     t.select()
     const ok = document.execCommand('copy')
     t.remove()
-    if (!ok) throw new Error('Select the text and copy it by hand')
+    if (!ok) throw new Error('Copying is not allowed')
 }
 
 export function saves(planar, load) {

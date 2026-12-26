@@ -19,7 +19,7 @@
 .alarm{display:flex;gap:10px;align-items:center;padding:10px 14px;border-radius:4px;background:var(--warn-soft);color:var(--warn);overflow-wrap:anywhere}
 .incoming{display:grid;gap:4px;padding:12px 14px;border:1px solid var(--border);border-radius:4px;justify-items:start}.incoming .btn{margin-top:6px}
 .state{display:flex;gap:12px;align-items:center}.state small{display:block;overflow-wrap:anywhere}.state .ic{width:24px;height:24px}
-.copy{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}.fp{overflow-wrap:anywhere}.connect ol{padding-left:22px;display:grid;gap:8px}.connect summary{cursor:pointer;color:var(--accent);padding:4px 0}
+.copy{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:4px;background:var(--field);color:inherit;text-align:left;cursor:pointer}.copy:hover{border-color:var(--accent);background:var(--hover)}.copy code{user-select:text;padding:0;border:0;background:none}.fp{overflow-wrap:anywhere}.connect ol{padding-left:22px;display:grid;gap:8px}.connect summary{cursor:pointer;color:var(--accent);padding:4px 0}
 @container pan (max-width:1000px){.machine{grid-template-columns:minmax(0,1fr) 270px}.boards{--c:18px minmax(0,1fr) minmax(40px,80px) 44px 40px}.boards .v{display:none}}
 @container pan (min-width:761px) and (max-height:700px){.list>.rw{min-height:34px}.motors{padding-bottom:10px}.side{gap:8px}}
 @container pan (max-width:760px){.machine{grid-template:auto auto minmax(0,1fr)/minmax(0,1fr);gap:8px}.machine>.tabs{display:flex}.bar{overflow-x:auto;scrollbar-width:none}.bar>*{flex:0 0 auto}

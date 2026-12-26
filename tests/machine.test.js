@@ -86,7 +86,7 @@ test('connecting to git: the key, the command, the test', async () => {
     assert.equal(await page.getAttribute('.dlg a.btn', 'href'), 'https://github.com/someone/printers/settings/keys/new')
     await page.click('summary')
     assert.ok(await page.isVisible(`text=gh api -X POST repos/someone/printers/keys -f title="loam (calibration)" -f key="${c.key.public}" -F read_only=false`))
-    await page.click('[aria-label="Copy the key"]')
+    await page.click('.copy code')
     await text(page, '#toasts', 'The key copied')
     await page.click('text=Test connection')
     await settle(page)
