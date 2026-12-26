@@ -88,6 +88,10 @@ export function toolchanger({ printing = true } = {}) {
         'server.gcode_store': { gcode_store: [['SELECT_TOOL T=2', 'command'], ['// Selected tool 2 (tool T2)', 'response'], ['M104 T3 S150', 'command']].map(([message, type], i) => ({ message, type, time: now - 60 + i * 9 })) },
     })
     m.components = d.components
+    // What klipper-config adds: Shake&Tune with its results as JSON, and saving without a restart.
+    m.answers['printer.gcode.help'] = { ...d.help, ...Object.fromEntries(['AXES_SHAPER_CALIBRATION', 'COMPARE_BELTS_RESPONSES', 'CREATE_VIBRATIONS_PROFILE', 'SAVE_CALIBRATION', 'KEEP_INPUT_SHAPER', 'SET_HEATER_PID', 'PRINT_OPTIONS', 'SAVE_TOOL_PARAMETER'].map((c) => [c, c])) }
+    m.files = { 'input_shaper/shaper_20261226_140200_X.json': 'shaper', 'input_shaper/shaper_20261218_101500_X.json': 'shaper', 'belts/belts_20261226_142000.json': 'belts', 'vibrations/vibrations_20261226_150000.json': 'vibrations' }
+    m.answers['server.files.list'] = () => Object.keys(m.files).map((f, i) => ({ path: 'ShakeTune_results/' + f, modified: now - i * 86400 * 3, size: 1 }))
     return m
 }
 
@@ -106,6 +110,8 @@ export async function visit(browser, out, m, { hash = '', width = 1440, height =
         const path = new URL(r.request().url()).pathname, file = join(out, path === '/' ? 'index.html' : path)
         page.fetched.push(path.replace(/^\/assets\/\w+\//, ''))
         if (path === '/printer/emergency_stop') { m.asked.push(['http stop']); return r.fulfill({ body: '{}' }) }
+        const st = m.files?.[path.replace('/server/files/config/ShakeTune_results/', '')]
+        if (st) return r.fulfill({ body: readFileSync(new URL(`shaketune/${st}.json`, import.meta.url)), contentType: 'application/json' })
         if (path === '/webcam/') return camera ? r.fulfill({ body: camera, contentType: 'image/jpeg' }) : r.fulfill({ status: 502 })
         return existsSync(file) ? r.fulfill({ body: readFileSync(file), contentType: TYPE[file.split('.').pop()] }) : r.fulfill({ status: 404 })
     })

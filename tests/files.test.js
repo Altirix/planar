@@ -58,8 +58,8 @@ test('a print starts with the saved mesh of its filament, and warns about what t
     clean(page)
 })
 
-test('measure new sends no mesh, as sliced sends nothing', async () => {
-    for (const [pick, want] of [['', ['PRINT_OPTIONS']], ['?', []]]) {
+test('measure new asks for a mesh that is not there, as sliced takes back an earlier choice', async () => {
+    for (const [pick, want] of [['', ['PRINT_OPTIONS MESH=measure_new']], ['?', ['PRINT_OPTIONS']]]) {
         const m = idle()
         m.objects.bed_mesh.profiles = { PLA: {} }
         m.answers['printer.gcode.help'] = { PRINT_OPTIONS: 'For the next print' }

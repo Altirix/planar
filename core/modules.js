@@ -97,6 +97,15 @@ export function createModules(entries, { link, printer = '', settings = {}, onCh
             has: link.has,
             call: link.call,
             run: link.run,
+            // Runs what stages a value, then saves it. With live_calibration (klipper-config) nothing restarts. True: it is saved.
+            async save(script) {
+                const live = 'SAVE_CALIBRATION' in await link.commands(), all = (end) => [script, end].filter(Boolean).join('\n')
+                if (live) { await link.run(all('SAVE_CALIBRATION')); return true }
+                if (link.printing) throw new Error('This printer can only save with a restart, so not during a print')
+                if (!await ui.ask('Save with a restart?', { text: 'This Klipper can only save by restarting. Homing, levelling and the temperatures are lost.', ok: 'Save and restart' })) return false
+                await link.run(all('SAVE_CONFIG'))
+                return true
+            },
             watch: (wanted, fn, until) => link.watch(wanted, fn, { signal: until ? AbortSignal.any([signal, until]) : signal, failed: broke }),
             on: (name, fn) => link.on(name, guard(fn), signal),
             onClose: (fn) => signal.addEventListener('abort', fn, { once: true }),

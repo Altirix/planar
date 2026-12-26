@@ -15,7 +15,8 @@ export async function startDialog(planar, path, meta) {
     const step = (d) => { times = Math.max(1, Math.min(99, times + d)); planar.ui.put(count, times) }
 
     const print = button('Print', async () => {
-        if (planar.has('bed_mesh') && 'PRINT_OPTIONS' in commands && mesh != null) await planar.run(mesh ? `PRINT_OPTIONS MESH=${mesh}` : 'PRINT_OPTIONS')
+        // Without a name it takes back an earlier choice. PRINT_START measures if there is no mesh of that name.
+        if (planar.has('bed_mesh') && 'PRINT_OPTIONS' in commands) await planar.run(mesh === '' ? 'PRINT_OPTIONS MESH=measure_new' : mesh ? `PRINT_OPTIONS MESH=${mesh}` : 'PRINT_OPTIONS')
         await call('printer.print.start', { filename: path })
         // Not of interest until this one runs, and an error there must not look as if the print had failed.
         if (times > 1) enqueue(planar, Array(times - 1).fill(path)).catch(planar.ui.fail)

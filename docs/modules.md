@@ -70,6 +70,7 @@ A module uses only its element and `planar`. It never imports the core or anothe
 | `holds(tool)` | `{ color, material, spool }` from the variables of the tool's macro |
 | `go(page)` | Opens a page like `files.all`, or the print page |
 | `slot(name, ...)` | What others put there. `slot('start', path)` asks before a print, from any module |
+| `save(script)` | Runs what stages a value and saves it, without a restart where Klipper can. A promise of whether it is saved |
 | `store.get(key, other)`, `store.set(key, value)` | Kept in this browser, for this module |
 | `settings` | The settings |
 | `signal`, `onClose(fn)` | The end of the panel. What was asked for through `planar` ends by itself, a timer or a listener on `window` does not |

@@ -1,17 +1,12 @@
 // The live height of the nozzle, and saving it. With live_calibration in Klipper that needs no restart.
 export function main(el, planar) {
-    const { ask, button, h, put, toast } = planar.ui
+    const { button, h, put, toast } = planar.ui
     const value = h('b')
     const move = () => (planar.status.toolhead?.homed_axes?.includes('z') ? ' MOVE=1' : '')
     const save = button('Save', async () => {
         const all = await planar.commands(), apply = ['Z_OFFSET_APPLY_PROBE', 'Z_OFFSET_APPLY_ENDSTOP'].find((c) => c in all)
         if (!apply) throw new Error('This printer has neither a probe nor a Z endstop to save it for')
-        if ('SAVE_CALIBRATION' in all) {
-            await planar.run(apply + '\nSAVE_CALIBRATION')
-            return toast('Saved')
-        }
-        if (planar.printing) throw new Error('This printer can only save it with a restart, so not during a print')
-        if (await ask('Save with a restart?', { text: 'This Klipper can only save by restarting. Homing, levelling and the temperatures are lost.', ok: 'Save and restart' })) await planar.run(apply + '\nSAVE_CONFIG')
+        if (await planar.save(apply)) toast('Saved')
     }, { icon: 'save', small: true, name: 'Save this height' })
     const back = button('', () => planar.run('SET_GCODE_OFFSET Z=0' + move()), { icon: 'past', small: true, name: 'Back to the saved height' })
     const text = (v) => (v < 0 ? '−' : '+') + String(Math.abs(v)).replace(/^0/, '')
