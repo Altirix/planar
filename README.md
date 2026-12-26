@@ -31,6 +31,24 @@ Serve `index.html` with `no-cache`, and `assets/` as immutable: its folder is na
 `settings` and `layouts` can also stand in a printer, and win there. Other printers need `cors_domains` and
 `trusted_clients` in their Moonraker.
 
+## On NixOS
+
+```nix
+inputs.planar.url = "github:Altirix/planar";
+
+# in a host
+imports = [ inputs.planar.nixosModules.default ];
+services.planar = {
+  enable = true;
+  openFirewall = true;
+  settings = lib.importJSON ./planar.json;
+  nginx.locations."/webcam/".proxyPass = "http://127.0.0.1:8080/";
+};
+```
+
+It has its own port, 4410, so it runs next to Mainsail. The origin of the page has that port too: Moonraker on another
+printer needs `*://<host>:4410` in `cors_domains`. `nix flake check` builds it and tests its nginx.
+
 ## Filament units
 
 `modules/lanes` is off unless the printer has Happy Hare (`mmu`) or AFC. Its panel is in no start layout, so put
@@ -57,8 +75,9 @@ own key in front of you.
 |---|---|
 | `core/` | The core, [docs/modules.md](docs/modules.md) says how a module plugs in |
 | `modules/` | The modules that come with Planar |
+| `nix/` | The package, the NixOS module and its test |
 | `build.js` | Checks everything and makes the folder to serve |
-| `tests/` | Layout, build, the page in Chromium with modules that crash, each page, eight printers, 35 window sizes |
+| `tests/` | Layout, build, the page in Chromium with modules that crash, each page, eight printers, filament units, 35 window sizes |
 | `design/` | The clickable design: `python3 proto.py && node proto/snap.js` draws it into `project/`. Needs the fonts of deploy-page next to this repo |
 | `sim/` | Real Klipper and Moonraker with made-up heaters and tools. Its paths are still those of a cloud session |
 | `bench/` | How long Mainsail and a page take to open, with the findings in `notes.md` |
