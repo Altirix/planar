@@ -11,7 +11,7 @@ import { SIZES, sizes } from './sizes.js'
 
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT ?? 'playwright')
 const HERE = new URL('.', import.meta.url).pathname, dir = mkdtempSync(join(tmpdir(), 'planar-')), out = join(dir, 'dist'), many = join(dir, 'many')
-const camera = readFileSync(join(HERE, '../old/prototype/sim/cam.jpg'))
+const camera = readFileSync(join(HERE, 'cam.jpg'))
 let browser
 before(async () => {
     build(join(HERE, 'fleet.json'), out)

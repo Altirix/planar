@@ -81,6 +81,5 @@ own key in front of you.
 | `design/` | The clickable design: `python3 proto.py && node proto/snap.js` draws it into `project/`. Needs the fonts of deploy-page next to this repo |
 | `sim/` | Real Klipper and Moonraker with made-up heaters and tools. Its paths are still those of a cloud session |
 | `bench/` | How long Mainsail and a page take to open, with the findings in `notes.md` |
-| `old/` | Code from before the design, never run. It is taken apart for the modules, then it goes |
 
 Moved here from `ui/`, `ui-sim/` and `ui-prototype/` of klipper-config.

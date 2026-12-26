@@ -8,7 +8,7 @@ import { toolchanger, visit } from './moonraker.js'
 
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT ?? 'playwright')
 const [folder, ...args] = process.argv.slice(2), HERE = new URL('..', import.meta.url).pathname
-const out = join(mkdtempSync(join(tmpdir(), 'planar-')), 'dist'), camera = readFileSync(join(HERE, 'old/prototype/sim/cam.jpg'))
+const out = join(mkdtempSync(join(tmpdir(), 'planar-')), 'dist'), camera = readFileSync(join(HERE, 'tests/cam.jpg'))
 build(join(HERE, 'planar.json'), out)
 const browser = await chromium.launch()
 for (const size of args.filter((a) => /^\d+x\d+$/.test(a))) {

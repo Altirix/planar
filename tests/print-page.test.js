@@ -11,7 +11,7 @@ import { SIZES, sizes } from './sizes.js'
 
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT ?? 'playwright')
 const HOME = new URL('..', import.meta.url).pathname, out = join(mkdtempSync(join(tmpdir(), 'planar-')), 'dist')
-const camera = readFileSync(join(HOME, 'old/prototype/sim/cam.jpg'))
+const camera = readFileSync(join(HOME, 'tests/cam.jpg'))
 let browser
 before(async () => { build(join(HOME, 'planar.json'), out); browser = await chromium.launch() })
 after(() => browser.close())
