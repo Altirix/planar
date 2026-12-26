@@ -1,16 +1,18 @@
-// Runs in the page. `controls`: every macro and temperature is shown. `all`: the camera's picture and the chart too.
-// A new interface only has to show the same texts, and its chart must match the selector.
-module.exports = () => {
+// Runs in the page and notes when each part can be seen: temperatures, a macro, the camera's picture, a chart, Stop.
+export default () => {
     const seen = (window.__seen = {})
     const look = () => {
-        const text = document.body?.innerText ?? ''
-        const now = Math.round(performance.now())
-        const controls = /macro[ _]14/i.test(text) && (text.match(/42\.0/g) ?? []).length >= 10
-        const camera = [...document.images].some((i) => i.naturalWidth === 640 && i.getBoundingClientRect().width > 100)
-        const chart = document.querySelector('.temperature-panel svg path[fill="none"], #chart polyline, [data-bench=chart]')
-        if (controls) seen.controls ??= now
-        if (controls && camera && chart) seen.all = now
-        else setTimeout(look, 30)
+        const text = document.body?.textContent ?? '', now = Math.round(performance.now())
+        const shown = (e) => e && e.getBoundingClientRect().width > 100
+        const parts = {
+            temperatures: (text.match(/\d\.\d ?°/g) ?? []).length >= 4,
+            macros: /load[ _]filament/i.test(text),
+            camera: [...document.images].some((i) => i.naturalWidth === 1280 && shown(i)),
+            chart: [...document.querySelectorAll('.ht path.line[d], .temperature-panel canvas, .temperature-panel svg path[fill="none"]')].some((e) => shown(e)),
+        }
+        for (const [k, v] of Object.entries(parts)) if (v) seen[k] ??= now
+        if (window.__want.every((k) => k in seen)) seen.all = now
+        else setTimeout(look, 100) // Rare and without a layout, else the watching itself slows down a big page
     }
     look()
 }

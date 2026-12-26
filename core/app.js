@@ -13,7 +13,8 @@ const store = {
 
 const printers = config.printers?.length ? config.printers : [{ name: location.hostname, url: location.origin }]
 const here = Math.max(0, printers.findIndex((p) => new URL(p.url, location).origin === location.origin))
-let at = -1, printer, link, modules, ends = [], shown = '', tab = 0, frame, page = ''
+let at = -1, printer, link, modules, ends = [], shown = '', tab = 0, frame, page = '', stopEdit = null
+let boxes = new Map() // panel id: { box, end }
 
 const kind = () => (innerWidth <= 760 || innerHeight <= 520 || (innerWidth <= 1100 && innerHeight > innerWidth) ? 'phone' : innerWidth <= 1300 ? 'narrow' : 'wide')
 const sizes = (k) => (id) => grid.sizesFor(modules.panel(id)?.sizes ?? [], k)
@@ -70,7 +71,7 @@ function actions() {
     modules.slot('header', mine.signal, box)
 }
 
-function clear() { ends.forEach((end) => end()); ends = [] }
+function clear() { stopEdit?.(); ends.forEach((end) => end()); ends = []; for (const b of boxes.values()) b.end(); boxes = new Map() }
 
 // ---- The page: the grid, one panel with tabs on a phone, or a page of a module
 
@@ -89,30 +90,35 @@ function draw() {
         return
     }
     const l = layout(k)
-    if (k !== 'phone') return view.replaceChildren(...l.map((o) => show(o.id, { gridArea: `${o.y} / ${o.x} / span ${o.h} / span ${o.w}` })))
+    view.replaceChildren()
+    if (k !== 'phone') return arrange(l)
     // The first panel stays, the others share the place under it.
     const [first, ...rest] = l
     view.classList.toggle('one', !rest.length)
-    if (!first) return view.replaceChildren()
+    if (first) view.append(show(first))
     if (!rest.includes(tab)) tab = rest[0]
-    if (!rest.length) return view.replaceChildren(show(first))
-    let end
     const bar = tabs('Panels', rest.map((id) => ({ id, name: modules.panel(id).short ?? modules.panel(id).name })), (id) => {
+        if (id === tab) return
+        remove(tab)
         tab = id
-        end()
-        ends.splice(ends.indexOf(end), 1)
-        view.lastChild.replaceWith(show(id))
-        end = ends.at(-1)
+        view.append(show(id))
     }, tab)
-    bar.id = 'tabs'
-    view.replaceChildren(show(first), bar, show(tab))
-    end = ends.at(-1)
+    view.append(h('div', { id: 'tabs' }, bar, button('', edit, { icon: 'edit', name: 'Choose the panels', small: true, kind: 'edit' })))
+    if (tab) view.append(show(tab))
 }
-function show(name, style = {}) {
+function show(name) {
     const p = modules.panel(name), box = h('section.panel', { ariaLabel: p.name, data: { panel: name } })
-    Object.assign(box.style, style)
-    ends.push(modules.mount(box, 'panels', p.id, p.part))
+    boxes.set(name, { box, end: modules.mount(box, 'panels', p.id, p.part) })
     return box
+}
+function remove(id) { const b = boxes.get(id); b?.end(); b?.box.remove(); boxes.delete(id) }
+// Panels that stay are only moved, so the camera and the chart go on.
+function arrange(list) {
+    for (const id of [...boxes.keys()]) if (!list.some((o) => o.id === id)) remove(id)
+    for (const o of list) {
+        if (!boxes.has(o.id)) $('view').append(show(o.id))
+        boxes.get(o.id).box.style.gridArea = `${o.y} / ${o.x} / span ${o.h} / span ${o.w}`
+    }
 }
 
 const entry = (href, i, name, short, current) => h('a', { href, ariaCurrent: current }, icon(i), h('span.full', name), h('span.short', short ?? name))
@@ -126,9 +132,10 @@ function menu() {
 // ---- Layouts: from git, own changes in Moonraker's database, and a copy here so that the first paint need not wait
 
 const layoutKey = () => 'layouts.' + printer.name
+const fromGit = (k) => printer.layouts?.[k] ?? config.layouts?.[k] ?? []
 function layout(k) {
-    const l = store.get(layoutKey())?.[k] ?? printer.layouts?.[k] ?? config.layouts?.[k] ?? []
-    return k === 'phone' ? l.filter(known) : grid.clean(l, known, sizes(k))
+    const l = store.get(layoutKey())?.[k] ?? fromGit(k)
+    return k === 'phone' ? (Array.isArray(l) ? l : []).filter(known) : grid.clean(l, known, sizes(k))
 }
 function loadLayout() {
     const mine = link
@@ -136,12 +143,40 @@ function loadLayout() {
         if (link !== mine || mine.state === 'connecting' || mine.layouts) return
         mine.layouts = true
         const got = await mine.call('server.database.get_item', { namespace: 'planar', key: 'layouts' }).then((r) => r.value, () => null)
-        if (link !== mine || JSON.stringify(got) === JSON.stringify(store.get(layoutKey()))) return
+        if (link !== mine || stopEdit || JSON.stringify(got) === JSON.stringify(store.get(layoutKey()))) return
         store.set(layoutKey(), got)
         shown = null
         route()
     })
 }
+// null: back to the one from git. Each kind of window is saved on its own, so two devices don't undo each other.
+let saves = Promise.resolve()
+function save(k, list) {
+    const { [k]: _, ...others } = store.get(layoutKey()) ?? {}, to = link
+    store.set(layoutKey(), list ? { ...others, [k]: list } : others)
+    // One after the other, else an early one could win.
+    saves = saves.then(() => to.call(list ? 'server.database.post_item' : 'server.database.delete_item', { namespace: 'planar', key: `layouts.${k}`, ...(list && { value: list }) }))
+        .catch((e) => { if (list) fail(new Error(`The layout is kept in this browser only. The printer did not take it: ${e.message}`)) })
+}
+
+async function edit() {
+    const k = kind(), mine = link
+    const { editGrid, editTabs } = await import('./edit.js')
+    if (stopEdit || page || link !== mine || kind() !== k) return
+    let list = layout(k)
+    const board = {
+        view: $('view'), kind: k, sizes: sizes(k), list: () => list, panels: modules.panels, info: modules.panel,
+        // `draft`: only while dragging, nothing is saved yet.
+        set(next, draft) { if (!draft) { list = next; save(k, next) } k === 'phone' ? redraw() : arrange(next) },
+        reset() { save(k, null); list = layout(k); k === 'phone' ? redraw() : arrange(list) },
+        json: () => ({ [k]: list }),
+    }
+    if (k === 'phone') return editTabs(board)
+    document.body.classList.add('edit')
+    stopEdit = editGrid(board, () => { stopEdit = null; document.body.classList.remove('edit'); arrange(list) })
+}
+const redraw = () => { shown = null; draw() }
+$('edit').onclick = () => edit().catch(fail)
 
 // ---- The connection, and Stop
 
@@ -156,7 +191,7 @@ function state() {
     document.body.dataset.state = s
     $('live').dataset.word = document.body.dataset.word = word
     document.title = printers.length > 1 ? `${printer.name} · Planar` : 'Planar'
-    if (s !== 'ready') closeDialogs()
+    if (s !== 'ready') { closeDialogs(); stopEdit?.() }
     // Klipper ends its messages with what to type. There are buttons for that.
     const why = link.message.replace(/\s*Once the underlying issue is corrected[\s\S]*$/, '').trim()
     const fill = (title, text, ...buttons) => { halt.hidden = !title; put($('state'), title); put($('why'), text); $('again').replaceChildren(...buttons) }

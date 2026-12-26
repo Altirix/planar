@@ -68,7 +68,7 @@ export function build(configFile, out) {
     if (existsSync(out) && !existsSync(join(out, 'index.html')) && readdirSync(out).length) throw new Error(`${out} is not empty and not a build`)
     rmSync(out, { recursive: true, force: true })
     mkdirSync(join(out, base, 'core'), { recursive: true })
-    for (const f of ['app.js', 'link.js', 'modules.js', 'grid.js', 'ui.js', 'core.css', 'fonts']) cpSync(join(HOME, 'core', f), join(out, base, 'core', f), { recursive: true })
+    for (const f of ['app.js', 'link.js', 'modules.js', 'grid.js', 'ui.js', 'edit.js', 'core.css', 'fonts']) cpSync(join(HOME, 'core', f), join(out, base, 'core', f), { recursive: true })
     const entries = {}
     for (const [id, { dir, manifest: m }] of Object.entries(modules)) {
         cpSync(dir, join(out, base, 'modules', id), { recursive: true })

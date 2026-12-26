@@ -13,15 +13,20 @@ export const overlaps = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.
 export const inside = (r) => r.x >= 1 && r.y >= 1 && r.x + r.w - 1 <= COLS && r.y + r.h - 1 <= ROWS
 
 // Puts one panel where it is asked for. The others stay if they can, else they move, else they shrink.
-// No room for one of them: null. `sizes(id)` gives the allowed sizes of a panel.
-export function place(list, me, sizes) {
+// No room for one of them: null. `sizes(id)` gives the allowed sizes of a panel, `whole` allows no shrinking.
+export function place(list, me, sizes, whole) {
     if (!inside(me)) return null
+    // Only those in the way move, or else all may move up. Rather a few more that move than one that shrinks.
+    return room(list, me, sizes, true, true) ?? room(list, me, sizes, true, false)
+        ?? (whole ? null : room(list, me, sizes, false, true) ?? room(list, me, sizes, false, false))
+}
+function room(list, me, sizes, whole, few) {
     const done = [me]
     for (const o of list.filter((i) => i.id !== me.id).sort((a, b) => a.y - b.y || a.x - b.x)) {
         if (!done.some((d) => overlaps(d, o))) { done.push(o); continue }
         const area = o.w * o.h
-        const tries = [[o.w, o.h], ...sizes(o.id).filter((s) => s[0] * s[1] < area).sort((a, b) => b[0] * b[1] - a[0] * a[1])]
-        const waiting = list.filter((k) => k.id !== o.id && k.id !== me.id && !done.some((d) => d.id === k.id) && !overlaps(k, me))
+        const tries = [[o.w, o.h], ...(whole ? [] : sizes(o.id).filter((s) => s[0] * s[1] < area).sort((a, b) => b[0] * b[1] - a[0] * a[1]))]
+        const waiting = few ? list.filter((k) => k.id !== o.id && k.id !== me.id && !done.some((d) => d.id === k.id) && !overlaps(k, me)) : []
         let best = null
         for (const [w, h] of tries) {
             for (let y = 1; y <= ROWS - h + 1; y++) for (let x = 1; x <= COLS - w + 1; x++) {

@@ -1,5 +1,21 @@
 # What the first benchmark found
 
+## Planar against Mainsail, 2026-12-26
+
+Seconds until temperatures, macros, camera and chart are on the screen, median of 3. The same simulated printer with six
+tools for both, real Klipper and Moonraker, Mainsail 2.18.2 with gzip. On the phone Planar has macros and chart behind
+tabs, so there it is only temperatures and camera.
+
+| | First visit | Second | Later |
+|---|---|---|---|
+| Laptop, Mainsail | 2.6 | 2.8 | 2.7 |
+| Laptop, Planar | 0.5 | 0.3 | 0.4 |
+| Phone, Mainsail | 15.8 | 15.9 | 16.4 |
+| Phone, Planar | 1.0 | 0.9 | 0.9 |
+
+The phone is Chromium with a processor slowed down four times, on a cloud machine. A new phone is faster than that. The
+figures compare the two with each other, they don't say how long a real phone takes.
+
 ## Why Mainsail is slow
 
 - A phone spends the time in Vue and Vuetify, which build 467 components for one dashboard. The network is a small part.

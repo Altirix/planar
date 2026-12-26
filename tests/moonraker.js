@@ -26,6 +26,8 @@ export function moonraker(objects, answers = {}) {
                 if (method.endsWith('subscribe')) m.subscribed = params.objects
                 return ok({ eventtime: 1, status })
             }
+            if (method === 'server.database.post_item') { (m.db ??= {})[params.key.split('.')[1]] = params.value; return ok({ value: params.value }) }
+            if (method === 'server.database.delete_item') { delete m.db?.[params.key.split('.')[1]]; return ok({}) }
             if (method === 'server.database.get_item') return m.db ? ok({ value: m.db }) : no('Key not found')
             const a = m.answers[method]
             if (a instanceof Error) return no(a.message)

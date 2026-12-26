@@ -196,7 +196,7 @@ export function dialog(name, body, actions = [], { icon: i, width, stay, onClose
 export const closeDialogs = () => { for (const d of [...open]) d.close() }
 // What is behind a dialog can't be reached, but Stop can.
 function behind() {
-    for (const id of ['printers', 'pages', 'top', 'actions', 'view']) { const e = document.getElementById(id); if (e) e.inert = open.length > 0 }
+    for (const id of ['printers', 'pages', 'top', 'actions', 'edit', 'editbar', 'view']) { const e = document.getElementById(id); if (e) e.inert = open.length > 0 }
     const all = document.getElementById('dialogs').children
     ;[...all].forEach((e, i) => { e.inert = i < all.length - 1 })
 }

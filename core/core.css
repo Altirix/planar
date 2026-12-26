@@ -41,6 +41,7 @@ body{display:grid;grid-template:"side head" auto "side band" auto "side view" mi
 #top{display:flex;align-items:baseline;gap:14px;min-width:0;margin-right:auto;white-space:nowrap}
 #sub{overflow:hidden;text-overflow:ellipsis}
 #actions,#actions>*{display:flex;gap:8px}body:not([data-state=ready]) #actions{display:none!important}
+.paged #edit,.edit #edit,body:not([data-state=ready]) #edit{display:none}
 #stop{position:relative;z-index:9;margin-left:16px}
 #view{grid-area:view;min-width:0;min-height:0;padding:12px 16px 16px}
 #view.grid{display:grid;grid-template:repeat(12,minmax(0,1fr))/repeat(12,minmax(0,1fr));gap:12px}
@@ -58,6 +59,22 @@ body:not(.paged):has(#halt:not([hidden])) #view{visibility:hidden}
 #halt h2{font-size:32px;line-height:40px}#halt[data-bad] h2{color:var(--danger)}
 #why{font-size:16px;line-height:24px;white-space:pre-line;overflow-wrap:anywhere}
 .paged #halt{grid-area:band;margin:12px 16px 0;padding:8px 14px}.paged #halt>div{display:flex;align-items:center;max-width:none}.paged #halt h2{font-size:14px;line-height:20px;white-space:nowrap}.paged #why{font-size:13px;line-height:18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.paged #again{margin-left:auto}.paged #more{display:none}
+
+/* Changing the layout, core/edit.js */
+#editbar{display:flex;align-items:center;gap:12px;flex:1;min-width:0}#editbar>.adds{display:flex;gap:8px;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none;align-items:center}#editbar .btn{min-height:34px}#editbar .acts{flex-wrap:nowrap}
+.edit :is(#top,#actions){display:none!important}
+.editing>.panel{position:relative}
+.grab{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;overflow:hidden;border:2px solid var(--accent);border-radius:4px;background:color-mix(in srgb,var(--bg) 90%,transparent);cursor:grab;touch-action:none;user-select:none}
+.grab .lbl{display:flex;gap:8px;align-items:center;font-weight:700;white-space:nowrap}
+.opts{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;max-width:calc(100% - 84px)}
+.opts button{display:grid;place-items:center;width:32px;height:30px;padding:0;border:1px solid var(--border);border-radius:4px;background:var(--surface);cursor:pointer}.opts i{display:block;background:var(--muted);border-radius:1px}
+.opts button[aria-pressed=true]{border-color:var(--accent);background:var(--accent)}.opts [aria-pressed=true] i{background:var(--on-accent)}
+.grab .off{position:absolute;top:6px;right:6px;background:var(--surface)}
+.corner{position:absolute;right:0;bottom:0;width:30px;height:30px;cursor:nwse-resize;background:linear-gradient(135deg,transparent 50%,var(--accent) 50%)}
+.panel:has(>.held){z-index:3}.held{cursor:grabbing;background:color-mix(in srgb,var(--accent) 34%,var(--bg))}.held.no{border-color:var(--danger);background:color-mix(in srgb,var(--danger) 30%,var(--bg))}
+@container pan (max-height:120px){.grab .lbl .ic{display:none}.grab{gap:3px}.opts button{height:28px}}
+textarea.field{resize:none;padding:10px;font-size:12px;line-height:17px;white-space:pre}
+.tablist b small{font-weight:400}
 
 /* Paper and equipment */
 .card{background:var(--surface);border-radius:4px;box-shadow:var(--e1)}
@@ -125,7 +142,7 @@ body{grid-template-columns:72px minmax(0,1fr)}
 @media (max-width:760px),(max-height:520px),(max-width:1100px) and (orientation:portrait){
 body{grid-template:"printers stop" auto "band band" auto "view view" minmax(0,1fr) "actions actions" auto "pages pages" auto/minmax(0,1fr) auto}
 #side,#head{display:contents}
-#brand,#live,#top{display:none}
+#brand,#live,#top,#edit{display:none}
 #printers{grid-area:printers;display:flex!important;margin:0!important;background:var(--equip);overflow-x:auto;scrollbar-width:none;color-scheme:dark}
 #side #printers a{flex:1 0 auto;flex-direction:row;gap:7px;min-height:52px;padding:0 10px;font-size:14px}#side #printers a[aria-current]{box-shadow:inset 0 -3px var(--accent)}
 #stop{grid-area:stop;margin:0;border-radius:0;min-height:52px;padding:0 16px;z-index:9}
@@ -134,8 +151,8 @@ body{grid-template:"printers stop" auto "band band" auto "view view" minmax(0,1f
 #actions{grid-area:actions;padding:0 8px 8px}#actions:empty{display:none}#actions>*{display:contents}#actions .btn{min-height:44px;flex:1}#actions .btn.sq{flex:0 0 52px}
 #view{padding:8px}#halt{margin:8px;padding:16px}#halt h2{font-size:24px;line-height:30px}.paged #halt{margin:8px 8px 0}
 #view.phone{display:grid;grid-template:minmax(0,1.3fr) auto minmax(0,1fr)/minmax(0,1fr);gap:0}
-#view.phone.one{grid-template-rows:minmax(0,1fr)}
-#tabs{margin-top:8px;background:var(--surface);border-radius:4px 4px 0 0;box-shadow:var(--e1)}#tabs button{flex:1 0 auto;justify-content:center;min-height:42px;padding:0 9px}#tabs .ic{display:none}
+#view.phone.one{grid-template-rows:minmax(0,1fr) auto}
+#tabs{display:flex;align-items:center;padding-right:4px;margin-top:8px;background:var(--surface);border-radius:4px 4px 0 0;box-shadow:var(--e1)}#tabs .tabs{flex:1;min-width:0;border:0}#tabs .tabs button{flex:1 0 auto;justify-content:center;min-height:42px;padding:0 9px}#tabs .tabs .ic{display:none}#tabs .edit{border-color:transparent;color:var(--muted)}body:not([data-state=ready]) #tabs .edit{display:none}
 #view.phone>.panel:last-child:not(:first-child) :is(.card,.equip){border-radius:0 0 4px 4px}
 .btn{min-height:44px}.btn.small{min-height:36px}.btn.sq{width:44px}.field{min-height:38px;font-size:16px}
 .veil{place-items:end center;padding:56px 0 0}.dlg{width:100%;border-radius:12px 12px 0 0;padding-bottom:env(safe-area-inset-bottom)}.dlg>.bd,.dlg>footer{padding:12px}
@@ -148,8 +165,8 @@ body{grid-template:"pages printers actions stop" auto "pages band band band" aut
 #pages{display:block!important;overflow-y:auto;padding:0!important}#side #pages a{min-height:38px;font-size:10px;line-height:12px;gap:0;padding:2px}#side #pages a[aria-current]{box-shadow:inset 3px 0 var(--accent)}
 #actions{padding:0;background:var(--equip);color-scheme:dark;color:var(--on-equip);gap:6px;align-items:center}#actions .btn{min-height:34px;flex:0 0 auto}#actions .btn.sq{flex:0 0 40px}
 #view{padding:6px}
-#view.phone{grid-template:auto minmax(0,1fr)/minmax(0,1.1fr) minmax(0,1fr);column-gap:6px}#view.phone.one{grid-template:minmax(0,1fr)/minmax(0,1fr)}
-#view.phone>.panel:first-child{grid-row:1/3}#tabs{margin:0}#tabs button{min-height:34px}
+#view.phone{grid-template:auto minmax(0,1fr)/minmax(0,1.1fr) minmax(0,1fr);column-gap:6px}#view.phone.one{grid-template:minmax(0,1fr)/minmax(0,1fr) auto}
+#view.phone>.panel:first-child{grid-row:1/3}#tabs{margin:0}#tabs .tabs button{min-height:34px}
 .veil{padding:40px 6px 0}.dlg>header{min-height:40px;padding:2px 6px 2px 14px}.dlg>.bd{padding:8px 14px}.dlg>footer{padding:6px 14px}.btn{min-height:36px}#toasts{bottom:8px}
 }
 @media (prefers-reduced-motion:no-preference){.dlg{animation:rise .12s ease-out}@keyframes rise{from{opacity:0;translate:0 8px}}}
