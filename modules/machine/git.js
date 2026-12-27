@@ -18,7 +18,7 @@ async function connection(planar) {
     const ok = /^(ssh-ed25519|ecdsa-sha2-\S+|ssh-rsa) [A-Za-z0-9+/=]+( [\w@.:+-]+)?$/.test(line ?? '') && /^[\w@.:+() -]{1,100}$/.test(title ?? '')
     return { ...c, repo: /^[\w.-]+\/[\w.-]+$/.test(c.repo ?? '') ? c.repo : null, key: ok ? { title, line, fingerprint } : null }
 }
-export const push = async (planar) => {
+const push = async (planar) => {
     const body = new FormData()
     body.append('root', 'config')
     body.append('file', new File([], 'calibration-push'))

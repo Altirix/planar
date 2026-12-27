@@ -9,6 +9,7 @@ export function errorText(message) {
     return text.match(/['"]message['"]: (['"])(.*?)\1[,}]/s)?.[2].replace(/\\n/g, '\n') ?? text
 }
 
+/** @param {string} url @param {{ socket?: WebSocket, storage?: Storage }} [options] */
 export function createLink(url, { socket: early, storage = globalThis.localStorage } = {}) {
     const key = 'planar.objects.' + url
     const watchers = new Set()
@@ -60,6 +61,7 @@ export function createLink(url, { socket: early, storage = globalThis.localStora
 
     // Calls fn(status) once the objects are known, and again when one of them changed, at most once per frame.
     // `wanted` is a list of names, or an object that names the fields: { toolhead: ['position'] }.
+    /** @param {any} wanted @param {(status: any) => void} fn @param {{ signal?: AbortSignal, failed?: (e: any) => void }} [options] */
     function watch(wanted, fn, { signal, failed } = {}) {
         if (signal?.aborted) return
         const w = { wanted: Array.isArray(wanted) ? Object.fromEntries(wanted.map((n) => [n, null])) : wanted, fn, failed }

@@ -3,7 +3,7 @@ const KEEP = 1200
 const lists = new Map()
 
 export const HEATS = /^(extruder\d*|heater_bed|heater_generic .+|temperature_fan .+)$/
-export const THERMOMETER = /^(extruder\d*|heater_bed|heater_generic .+|temperature_fan .+|temperature_sensor .+)$/
+const THERMOMETER = /^(extruder\d*|heater_bed|heater_generic .+|temperature_fan .+|temperature_sensor .+)$/
 export const thermometers = (status) => Object.keys(status).filter((o) => THERMOMETER.test(o) && status[o].temperature !== undefined && !/ _/.test(o))
 export const FIELDS = { 'heater_generic *': ['temperature', 'target', 'power'], 'temperature_fan *': ['temperature', 'target', 'speed'], 'temperature_sensor *': ['temperature'], heater_bed: ['temperature', 'target', 'power'], ...Object.fromEntries(Array.from({ length: 16 }, (_, i) => ['extruder' + (i || ''), ['temperature', 'target', 'power']])) }
 
