@@ -4,7 +4,7 @@
 .ask{display:flex;gap:1ch;align-items:center;padding:0 14px;border-top:1px solid var(--equip-line);color:var(--muted)}
 .ask input{flex:1;min-width:0;min-height:38px;border:0;background:none;color:var(--on-equip);outline-offset:-2px}
 .hints{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:0 14px}.hints button{flex:0 0 auto;border:1px solid var(--equip-line);border-radius:4px;background:none;color:var(--on-equip);padding:4px 8px;margin-bottom:6px;font-size:12px;cursor:pointer}
-.both{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:12px}.both>*{min-height:0;overflow:hidden}
+.both{display:grid;height:100%;grid-template:minmax(0,1fr)/minmax(0,1fr) 340px;gap:12px}.both>*{min-height:0;overflow:hidden}
 .help{display:grid;grid-template-rows:auto minmax(0,1fr);gap:8px;padding:12px}.help dl{overflow-y:auto;scrollbar-width:thin}.help button{display:block;width:100%;padding:6px 4px;border:0;border-top:1px solid var(--rule);background:none;text-align:left;cursor:pointer;overflow-wrap:anywhere}.help button:hover{background:var(--hover)}.help small{display:block}
 @media (pointer:coarse){.ask input{min-height:44px;font-size:16px}}
 @media (max-width:760px),(max-width:1100px) and (orientation:portrait){.both{grid-template:minmax(0,3fr) minmax(0,2fr)/minmax(0,1fr)}}

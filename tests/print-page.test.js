@@ -202,6 +202,9 @@ test('the console: past, answers, errors, own history', async () => {
     assert.equal(await page.getByLabel('G-code', { exact: true }).inputValue(), 'M117 hi')
     await page.click('#pages >> text=Console')
     await text(page, '.help', 'BED_MESH_CLEAR')
+    // The long list of commands must not push the input off the screen.
+    const ask = await page.locator('.ask').boundingBox()
+    assert.ok(ask.y + ask.height <= page.viewportSize().height, `the input ends at ${ask.y + ask.height}`)
     clean(page)
 })
 
