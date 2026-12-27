@@ -90,7 +90,8 @@ test('measure new asks for a mesh that is not there, as sliced takes back an ear
 
 test('during a print: no other one starts, the queue still works', async () => {
     const m = toolchanger(), page = await files(m)
-    assert.ok(await page.locator('.pick .primary').isDisabled())
+    // The list of files can be here before the printer says that it prints.
+    await page.waitForSelector('.pick .primary:disabled')
     await page.click('.pick >> text=Queue')
     await settle(page)
     assert.deepEqual(calls(m, 'server.job_queue.post_job'), [{ filenames: ['dock_brackets_x6.gcode'] }])

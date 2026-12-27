@@ -4,7 +4,7 @@ import { WANT, read } from './model.js'
 const lockAll = (planar, list, signal) => { const set = () => { for (const b of list) b?.lock(planar.status.print_stats?.state === 'printing' ? 'Pause the print first' : null, 'lanes') }; planar.watch({ print_stats: ['state'] }, set, signal); set() }
 
 export function lane(planar, id) {
-    const { h, button, dialog, ask, quote, tabs, toast } = planar.ui, now = () => read(planar.status), one = () => now().lanes.find((l) => l.id === id), run = planar.run
+    const { h, button, dialog, ask, quote, toast } = planar.ui, now = () => read(planar.status), one = () => now().lanes.find((l) => l.id === id), run = planar.run
     const first = one(), body = h('.onelane'), others = now().lanes.filter((l) => l.id !== id)
     const load = button('Load', async () => { await run(now().load(id)); d.close() }, { icon: 'load', kind: 'primary', name: 'Bring it to the nozzle' }), unload = button('Unload', async () => { await run(now().unload()); d.close() }, { icon: 'up', kind: 'primary' })
     const eject = button('Eject', () => run(now().eject(id)), { name: 'Out of the lane, to take the spool away' }), check = now().check && button('Check', () => run(now().check(id)), { name: 'Look if there is filament' })

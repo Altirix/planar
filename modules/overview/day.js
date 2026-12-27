@@ -1,7 +1,7 @@
 // What each printer did today, does now, and has waiting: a block for each print, in the colour of its filament.
 export function day(fleet, planar, tell) {
-    const { h, put, clock, color } = planar.ui
-    const hours = h('.hours'), rows = fleet.map((p) => { const track = h('.track'); return { p, track, jobs: [], queue: [], e: h('.lane', h('span.ell', p.printer), track) } }), now = h('i.now')
+    const { h, clock, color } = planar.ui
+    const hours = h('.hours'), rows = fleet.map((p) => { const track = h('.track'); return { p, track, jobs: [], queue: [], e: h('.lane', h('span.ell', p.printer), track) } })
     const root = h('.card.day', rows.map((r) => r.e), h('.lane', h('span'), hours))
     const midnight = () => new Date().setHours(0, 0, 0, 0) / 1000
     const name = (f) => f.replace(/^.*\//, '').replace(/\.gcode$/i, ''), ink = (meta) => color(planar.ui.filaments(meta)[0]?.color) ?? 'var(--accent)'
