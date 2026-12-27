@@ -65,7 +65,7 @@ function tile(p) {
         const f = runs || ps.state === 'error' ? ps.filename : ''
         if (file.dataset.f !== f) { file.dataset.f = f; file.replaceChildren(f ? filename(f) : '') }
         // One line for what needs a person.
-        const on = job.tool(), sensor = Object.entries(s).find(([o, v]) => /^filament_(switch|motion)_sensor /.test(o) && v.enabled && v.filament_detected === false && (/T(\d+)$/i.exec(o)?.[1] ?? on) == on)
+        const on = job.tool(), sensor = Object.entries(s).find(([o, v]) => /^filament_(switch|motion)_sensor /.test(o) && v.enabled && v.filament_detected === false && +(/T(\d+)$/i.exec(o)?.[1] ?? on) === on)
         const say = doing === 'down' ? p.message?.split('\n')[0] || 'Klipper is not running' : ps.state === 'error' ? ps.message : runs && sensor ? 'No filament' : paused ? s.display_status?.message || 'Waits for you' : ''
         alarm.hidden = !say; put(alarm.lastChild, say)
 
