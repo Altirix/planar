@@ -16,7 +16,7 @@ before(async () => {
     const c = JSON.parse(readFileSync(join(HOME, 'planar.json')))
     c.modules = c.modules.map((m) => join(HOME, 'modules', m))
     // The panel takes the place of the temperatures.
-    for (const l of [c.layouts.wide, c.layouts.narrow]) l.find((o) => o.id === 'heat.main').id = 'lanes.main'
+    for (const l of ['wide', 'narrow', 'wide-free', 'narrow-free'].map((k) => c.layouts[k])) l.find((o) => o.id === 'heat.main').id = 'lanes.main'
     writeFileSync(join(dir, 'planar.json'), JSON.stringify(c))
     build(join(dir, 'planar.json'), out)
     browser = await chromium.launch()
