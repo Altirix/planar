@@ -55,6 +55,12 @@ export function add(list, id, sizes) {
 }
 
 // A saved layout can name panels that are gone, or sizes that changed. Those go, the rest stays.
-export const clean = (list, known, sizes) => (Array.isArray(list) ? list : []).filter((o, i, all) => o && known(o.id) && inside(o)
-    && sizes(o.id).some(([w, h]) => w === o.w && h === o.h)
-    && !all.slice(0, i).some((k) => k?.id === o.id || (k && known(k.id) && overlaps(k, o))))
+export function clean(list, known, sizes) {
+    const kept = []
+    for (const o of Array.isArray(list) ? list : []) {
+        if (!o || !known(o.id) || !inside(o) || !sizes(o.id).some(([w, h]) => w === o.w && h === o.h)) continue
+        // Only what stays can be in the way.
+        if (!kept.some((k) => k.id === o.id || overlaps(k, o))) kept.push(o)
+    }
+    return kept
+}

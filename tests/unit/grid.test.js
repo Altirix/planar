@@ -80,6 +80,8 @@ test('clean: a saved layout keeps what is still right', () => {
     assert.deepEqual(check([at('gone', 1, 1, 3, 3), at('a', 1, 1, 3, 3)]), ['a1'], 'what is gone is in nobody\'s way')
     assert.deepEqual(check([at('a', 1, 1, 3, 3), at('b', 2, 2, 3, 3)]), ['a1'])
     assert.deepEqual(check([at('a', 1, 1, 3, 5), at('b', 1, 1, 4, 3)]), [], 'sizes that are gone')
+    assert.deepEqual(check([at('a', 1, 1, 3, 5), at('b', 1, 1, 3, 3)]), ['b1'], 'what is dropped is in nobody\'s way either')
+    assert.deepEqual(check([at('a', 1, 1, 3, 3), at('b', 2, 2, 3, 3), at('c', 5, 1, 3, 3)]), ['a1', 'c5'])
     assert.deepEqual(check([null, at('a', 0, 1, 3, 3), at('b', 4, 1, 3, 3)]), ['b4'])
     assert.deepEqual(check(null), [])
 })
