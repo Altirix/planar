@@ -4,7 +4,7 @@ export const COLS = 12, ROWS = 12
 
 // Panels name their sizes for a wide window, in thirds of 3 columns. A narrow one has steps of 4 columns.
 export function sizesFor(sizes, kind) {
-    if (kind === 'wide') return sizes
+    if (kind.startsWith('wide')) return sizes
     const seen = new Set()
     return sizes.map(([w, h]) => [w > 9 ? 12 : w > 3 ? 8 : 4, h]).filter((s) => !seen.has(String(s)) && seen.add(String(s)))
 }

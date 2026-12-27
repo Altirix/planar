@@ -91,7 +91,7 @@ export function toolchanger({ printing = true } = {}) {
     // What klipper-config adds: Shake&Tune with its results as JSON, and saving without a restart.
     m.answers['printer.gcode.help'] = { ...d.help, ...Object.fromEntries(['AXES_SHAPER_CALIBRATION', 'COMPARE_BELTS_RESPONSES', 'CREATE_VIBRATIONS_PROFILE', 'SAVE_CALIBRATION', 'KEEP_INPUT_SHAPER', 'SET_HEATER_PID', 'PRINT_OPTIONS', 'SAVE_TOOL_PARAMETER'].map((c) => [c, c])) }
     m.files = { 'input_shaper/shaper_20261226_140200_X.json': 'shaper', 'input_shaper/shaper_20261218_101500_X.json': 'shaper', 'belts/belts_20261226_142000.json': 'belts', 'vibrations/vibrations_20261226_150000.json': 'vibrations' }
-    m.answers['server.files.list'] = () => Object.keys(m.files).map((f, i) => ({ path: 'ShakeTune_results/' + f, modified: now - i * 86400 * 3, size: 1 }))
+    m.answers['server.files.list'] = (p) => p?.root === 'gcodes' ? files.map(({ filename: path, modified, size }) => ({ path, modified, size })) : Object.keys(m.files).map((f, i) => ({ path: 'ShakeTune_results/' + f, modified: now - i * 86400 * 3, size: 1 }))
     return m
 }
 

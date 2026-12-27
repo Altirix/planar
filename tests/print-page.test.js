@@ -82,6 +82,35 @@ test('a free printer says so, and a print that failed says why', async () => {
     assert.deepEqual(m.asked.find(([a]) => a === 'printer.print.start'), ['printer.print.start', { filename: 'a.gcode' }])
 })
 
+test('a free printer has the panel to move and the newest files, a print brings back the other layout', async () => {
+    const m = idle(), page = await visit(m), panels = () => page.$$eval('[data-panel]', (l) => l.map((e) => e.dataset.panel.split('.')[0]).sort().join())
+    await text(page, '.recent', 'tool_dock')
+    assert.equal(await panels(), 'fans,heat,height,macros,move,print')
+    assert.deepEqual(await page.locator('.recent .fname').allTextContents(), ['dock_brackets_x6', 'tool_dock', 'skirt_panels', 'a_long_name_that_says_much_about_the_part_and_ends_in_v12'])
+    await page.click('.recent >> text=tool_dock')
+    await text(page, '.dlg h2', 'tool_dock')
+    await page.keyboard.press('Escape')
+    await page.evaluate(() => { document.querySelector('[data-panel="heat.main"]').firstChild.mark = 1 })
+    m.set({ print_stats: { state: 'printing', filename: 'a.gcode' } })
+    await page.waitForSelector('[data-panel="console.main"]')
+    assert.equal(await panels(), 'console,fans,heat,height,macros,print')
+    assert.equal(await page.locator('.recent').count(), 0)
+    // In a pause the head may move out of the way, but homing could hit the print.
+    m.set({ print_stats: { state: 'paused' } })
+    await page.waitForSelector('[data-panel="move.main"]')
+    assert.equal(await page.getByLabel('Left', { exact: true }).isDisabled(), false)
+    assert.equal(await page.getByLabel('Home all').isDisabled(), true)
+    assert.equal(await page.evaluate(() => document.querySelector('[data-panel="heat.main"]').firstChild.mark), 1, 'panels are not started again')
+    clean(page)
+})
+
+test('Print… leads to the files, and is not there twice', async () => {
+    const page = await visit(idle())
+    await page.click('#actions >> text=Print…')
+    await page.waitForSelector('.files')
+    assert.equal(await page.locator('#actions >> text=Print…').isVisible(), false)
+})
+
 test('a target is typed in, and the printer has the last word', async () => {
     const m = toolchanger(), page = await visit(m), bed = page.getByLabel('Bed target')
     await bed.fill('70')

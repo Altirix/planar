@@ -28,6 +28,7 @@ Serve `index.html` with `no-cache`, and `assets/` as immutable: its folder is na
 }
 ```
 
+`wide-free` and `narrow-free` are the layouts while nothing prints, also in a pause. Without them it is `wide` and `narrow`.
 `settings` and `layouts` can also stand in a printer, and win there. Other printers need `cors_domains` and
 `trusted_clients` in their Moonraker.
 

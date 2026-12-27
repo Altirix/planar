@@ -9,6 +9,7 @@ const plain = (n) => n.replace(/\.gcode$/i, '')
 const last = { folder: '', file: '' }
 
 export const start = (planar, path) => startDialog(planar, path)
+export const recent = (planar, el) => import('./recent.js').then((m) => m.recent(planar, el))
 export function queue(el, planar) { el.append(queueBox(planar).el) }
 
 export function all(el, planar) {

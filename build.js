@@ -15,6 +15,8 @@ const HOME = dirname(fileURLToPath(import.meta.url))
 const SLOTS = ['header', 'start']
 const FIELDS = ['name', 'api', 'icon', 'script', 'style', 'needs', 'panels', 'pages', 'slots', 'fills', 'settings']
 
+const KINDS = ['wide', 'narrow', 'wide-free', 'narrow-free', 'phone']
+
 export function check(modules, config) {
     const errors = [], slots = new Set([...SLOTS, ...Object.values(modules).flatMap((m) => Object.keys(m.manifest.slots ?? {}))])
     for (const [id, { manifest: m }] of Object.entries(modules)) {
@@ -33,7 +35,7 @@ export function check(modules, config) {
     for (const [who, c] of all) for (const [k, list] of Object.entries(c.layouts ?? {})) {
         const bad = (t) => errors.push(`${who}layout ${k}: ${t}`)
         const sizes = (id) => { const [m, p] = id.split('.'); return modules[m]?.manifest.panels?.[p]?.sizes }
-        if (!['wide', 'narrow', 'phone'].includes(k)) { bad('is not wide, narrow or phone'); continue }
+        if (!KINDS.includes(k)) { bad(`is not one of ${KINDS.join(', ')}`); continue }
         if (k === 'phone') { for (const id of list) if (!sizes(id)) bad(`there is no panel ${id}`); continue }
         list.forEach((o, i) => {
             if (!sizes(o.id)) return bad(`there is no panel ${o.id}`)
@@ -80,9 +82,14 @@ export function build(configFile, out) {
             entries[id].style = `/${base}/modules/${id}/${m.style}`
         }
     }
-    // Only what every start layout shows is fetched ahead. A module that this printer cannot use would be a waste.
-    const lists = [config, ...(config.printers ?? [])].flatMap((c) => [c.layouts?.wide, c.layouts?.narrow]).filter(Boolean).map((l) => new Set(l.map((o) => o.id.split('.')[0])))
-    const first = Object.keys(modules).filter((id) => lists.length && lists.every((s) => s.has(id)) && !modules[id].manifest.needs)
+    // Only what every start layout shows is fetched ahead, those of a free printer counted on their own. A module that
+    // this printer cannot use would be a waste.
+    const inAll = (kinds) => {
+        const lists = [config, ...(config.printers ?? [])].flatMap((c) => kinds.map((k) => c.layouts?.[k])).filter(Boolean).map((l) => new Set(l.map((o) => o.id.split('.')[0])))
+        return (id) => lists.length > 0 && lists.every((s) => s.has(id))
+    }
+    const prints = inAll(['wide', 'narrow']), rests = inAll(['wide-free', 'narrow-free'])
+    const first = Object.keys(modules).filter((id) => (prints(id) || rests(id)) && !modules[id].manifest.needs)
     const head = [`<link rel="stylesheet" href="/${base}/core/core.css">`,
         ...[400, 700].map((w) => `<link rel="preload" as="font" type="font/woff2" crossorigin href="/${base}/core/fonts/pragmasevka-${w}.woff2">`),
         ...['link', 'modules', 'job', 'grid', 'ui'].map((f) => `<link rel="modulepreload" href="/${base}/core/${f}.js">`),
