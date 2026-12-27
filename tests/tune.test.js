@@ -118,6 +118,27 @@ test('tools: an offset is changed and saved', async () => {
     clean(page)
 })
 
+test('tools: measuring needs a nozzle sensor, levels first, and is saved after a look', async () => {
+    const m = idle()
+    m.answers['printer.gcode.help'] = { ...m.answers['printer.gcode.help'], CALIBRATE_ALL_OFFSETS: '' }
+    const without = await tune(m, 'Tools')
+    await without.waitForSelector('.rw.four')
+    assert.equal(await without.locator('text=Measure tools').count(), 0)
+    Object.assign(m.objects, { tools_calibrate: { last_result: [0, 0, 0] }, quad_gantry_level: { applied: false } })
+    m.objects.toolhead.homed_axes = ''
+    const page = await tune(m, 'Tools')
+    assert.equal(await page.getByLabel('Save the measured offsets').isVisible(), false)
+    await page.click('text=Measure tools')
+    await page.click('.dlg footer .primary')
+    await settle(page)
+    assert.equal(m.scripts().at(-1), 'G28\nQUAD_GANTRY_LEVEL\nCALIBRATE_ALL_OFFSETS')
+    m.set({ configfile: { save_config_pending_items: { 'tool T1': { gcode_x_offset: '0.12' } } } })
+    await page.getByLabel('Save the measured offsets').click()
+    await settle(page)
+    assert.equal(m.scripts().at(-1), 'SAVE_CALIBRATION')
+    clean(page)
+})
+
 test('nothing is measured during a print', async () => {
     const page = await tune(toolchanger(), 'Bed')
     await page.waitForSelector('.btn:disabled >> text=Measure bed')
