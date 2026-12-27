@@ -19,7 +19,7 @@ export function main(el, planar) {
     el.append(root)
 
     // ---- The tabs under the picture. Without a camera the bed takes its place.
-    let own = [{ id: 'bed', name: 'Map', show: (box) => { const m = bedMap(planar, () => partsDialog(planar)); box.append(m.el); return m.end } }]
+    const own = [{ id: 'bed', name: 'Map', show: (box) => { const m = bedMap(planar, () => partsDialog(planar)); box.append(m.el); return m.end } }]
     let list = own, stop, on
     const pick = (id, keep = true) => {
         const v = list.find((o) => o.id === id) ?? list[0]

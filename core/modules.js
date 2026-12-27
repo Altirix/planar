@@ -22,6 +22,7 @@ function button(link, signal, label, fn, options = {}) {
     return b
 }
 
+/** @param {any} entries @param {{ link: any, printer?: string, settings?: any, onChange?: (id: string) => void, badge?: (part: string, n: number, why: string) => void, fleet?: () => any[], load?: (src: string) => Promise<any> }} options */
 export function createModules(entries, { link, printer = '', settings = {}, onChange = () => {}, badge = () => {}, fleet = () => [], load = (src) => import(src) }) {
     const failed = new Map() // module id: the error
     const loads = new Map()
@@ -93,9 +94,9 @@ export function createModules(entries, { link, printer = '', settings = {}, onCh
             badge: (part, n, why = '') => { if (!signal.aborted) badge(`${id}.${part}`, n, why) },
             ui: {
                 ...ui,
-                button: (...a) => button(link, signal, ...a),
+                button: (label, fn, options) => button(link, signal, label, fn, options),
                 // It ends with the panel that opened it, and gets the style of the module.
-                dialog: (...a) => { const d = ui.dialog(...a); d.el.classList.add('m-' + id); signal.addEventListener('abort', d.close, { once: true, signal: d.signal }); return d },
+                dialog: (name, body, actions, options) => { const d = ui.dialog(name, body, actions, options); d.el.classList.add('m-' + id); signal.addEventListener('abort', d.close, { once: true, signal: d.signal }); return d },
             },
             store: {
                 get: (key, other) => { try { return JSON.parse(localStorage.getItem(`planar.${printer}.${id}.${key}`)) ?? other } catch { return other } },

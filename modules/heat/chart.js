@@ -4,7 +4,7 @@ import { FIELDS, HEATS, setTarget, thermometers } from './data.js'
 const COLORS = ['--s1', '--s2', '--s3', '--s4', '--s5', '--s6', '--s7', '--s8']
 
 export function chartDialog(planar, all, label, first) {
-    const { button, clock, dialog, h, number, put } = planar.ui
+    const { clock, dialog, h, number, put } = planar.ui
     const list = thermometers(planar.status).sort((a, b) => /^temperature_/.test(a) - /^temperature_/.test(b) || a.localeCompare(b, undefined, { numeric: true }))
     // Eight colors can be told apart. More lines than that are gray, and start switched off.
     const on = new Set(planar.store.get('chart') ?? list.filter((o) => planar.status[o].target > 0).slice(0, 5))

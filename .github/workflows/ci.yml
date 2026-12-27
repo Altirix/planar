@@ -1,0 +1,132 @@
+# Every check of a pull request, and of main after a merge. Each job runs one npm script or one command that also runs
+# on a dev machine (CONTRIBUTING.md). Main's ruleset requires only the last job, "CI result".
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # Lint, types, dead code, and the unit tests with their coverage floor.
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Lint
+        run: npm run lint
+      - name: Types
+        if: ${{ !cancelled() }}
+        run: npm run typecheck
+      - name: Dead code
+        if: ${{ !cancelled() }}
+        run: npm run knip
+      - name: Unit tests and coverage floor
+        if: ${{ !cancelled() }}
+        run: npm run test:unit
+
+  # The built page in Chromium, against a made-up Moonraker: each page, many window sizes, modules that crash.
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps --only-shell chromium
+      - run: npm run test:browser
+
+  # Breaks the logic in small ways. Fails when the unit tests notice too few of them (stryker.config.js).
+  mutation:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run mutation
+      - name: Upload the report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mutation
+          path: reports/mutation/
+          retention-days: 14
+          if-no-files-found: ignore
+
+  # The package as printers get it, and the NixOS module's nginx.
+  nix:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
+        with:
+          github_access_token: ${{ secrets.GITHUB_TOKEN }}
+      - run: nix flake check -L
+      - run: nix build -L --no-link
+
+  # The workflows themselves, and secrets in the whole history. The tools are those of flake.lock's nixpkgs.
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
+        with:
+          github_access_token: ${{ secrets.GITHUB_TOKEN }}
+      - run: nix shell --inputs-from . nixpkgs#actionlint nixpkgs#shellcheck -c actionlint
+      - name: Workflow security
+        if: ${{ !cancelled() }}
+        run: nix shell --inputs-from . nixpkgs#zizmor -c zizmor .github/
+        env:
+          # zizmor asks GitHub whether each pinned commit is a real one of its action.
+          GH_TOKEN: ${{ github.token }}
+      - name: Secrets
+        if: ${{ !cancelled() }}
+        run: nix shell --inputs-from . nixpkgs#gitleaks -c gitleaks git . --no-banner --redact
+
+  # The one check that main requires, so a new or renamed job needs no change of the ruleset.
+  result:
+    name: CI result
+    needs: [check, browser, mutation, nix, audit]
+    if: ${{ always() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          echo "$RESULTS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
+          echo "$RESULTS" | jq -e 'all(.[]; .result == "success")' > /dev/null

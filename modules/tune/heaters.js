@@ -10,7 +10,8 @@ export async function show(el, planar) {
     if (!heaters.length) return el.append(h('.empty', 'No heater here is controlled by PID'))
     // An extruder of a toolchanger has the number of its tool.
     const label = (o) => { const t = Object.keys(planar.status).find((k) => k.startsWith('tool ') && planar.status[k].extruder === o); return t ? 'T' + planar.status[t].tool_number : title(o) }
-    let on = heaters.find((o) => o === planar.store.get('heater')) ?? heaters[0], past = {}, set = {}
+    let on = heaters.find((o) => o === planar.store.get('heater')) ?? heaters[0], past = {}
+    const set = {}
     const pad = chart(planar, { unit: 's', y: (v) => v + '°' }), swing = h('b'), text = h('span.muted'), rows = h('.list'), head = h('h2')
     const go = button('Tune', async () => {
         const o = on, now = planar.status[o]?.target, v = await ask(`Tune ${label(o)}`, { text: 'It heats up and swings around this temperature a few times. Pick what you print with.', ok: 'Tune', icon: 'heat', fields: [{ name: 'target', label: 'Temperature, °C', type: 'number', required: true, value: now || planar.settings.heat[/^extruder/.test(o) ? 'extruder' : o] || 60 }] })

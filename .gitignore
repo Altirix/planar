@@ -1,4 +1,7 @@
 dist/
+node_modules/
+reports/
+.stryker-tmp/
 result
 result-*
 __pycache__/

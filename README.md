@@ -11,7 +11,7 @@ Klipper. Not on a printer yet, not with a real filament unit, and not in Safari 
 
 ```sh
 node build.js planar.json dist   # Node 22, no packages to install. planar.json here is an example
-npm test                         # needs Playwright, PLAYWRIGHT=<path> if Node doesn't find it
+npm ci && npm test               # the tests do need packages, CONTRIBUTING.md has all checks
 ```
 
 `dist/` goes behind the web server that also passes `/websocket`, `/printer`, `/server` and `/machine` to Moonraker.
@@ -77,7 +77,7 @@ own key in front of you.
 | `modules/` | The modules that come with Planar |
 | `nix/` | The package, the NixOS module and its test |
 | `build.js` | Checks everything and makes the folder to serve |
-| `tests/` | Layout, build, the page in Chromium with modules that crash, each page, eight printers, filament units, 35 window sizes |
+| `tests/` | `unit/` for the logic. Else: layout, build, the page in Chromium with modules that crash, each page, eight printers, filament units, 35 window sizes |
 | `design/` | The clickable design: `python3 proto.py && node proto/snap.js` draws it into `project/`. Needs the fonts of deploy-page next to this repo |
 | `sim/` | Real Klipper and Moonraker with made-up heaters and tools. Its paths are still those of a cloud session |
 | `bench/` | How long Mainsail and a page take to open, with the findings in `notes.md` |

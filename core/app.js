@@ -12,7 +12,7 @@ const store = {
 }
 
 const printers = config.printers?.length ? config.printers : [{ name: location.hostname, url: location.origin }]
-const here = Math.max(0, printers.findIndex((p) => new URL(p.url, location).origin === location.origin))
+const here = Math.max(0, printers.findIndex((p) => new URL(p.url, location.href).origin === location.origin))
 const links = [] // one for each printer that was opened or is followed
 let at = -1, printer, link, modules, ends = [], shown = '', tab = 0, frame, page = '', stopEdit = null
 let boxes = new Map() // panel id: { box, end }
@@ -44,7 +44,7 @@ function open(i) {
     printer = printers[i]
     shown = null
     tab = 0
-    const url = new URL(printer.url, location).origin
+    const url = new URL(printer.url, location.href).origin
     const fresh = !links[i]
     link = links[i] ??= createLink(url, { socket: i === here ? window.earlySocket : undefined })
     window.earlySocket = undefined
@@ -69,7 +69,7 @@ function open(i) {
 }
 // The other printers, for their rings in the menu and for modules that show more than one. Not before the first paint.
 function follow(i) {
-    if (!links[i]) { links[i] = createLink(new URL(printers[i].url, location).origin); links[i].start(); ring(i) }
+    if (!links[i]) { links[i] = createLink(new URL(printers[i].url, location.href).origin); links[i].start(); ring(i) }
     return links[i]
 }
 if (printers.length > 1) setTimeout(() => printers.forEach((_, i) => follow(i)), 2000)
