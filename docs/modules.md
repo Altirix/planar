@@ -67,6 +67,7 @@ A module uses only its element and `planar`. It never imports the core or anothe
 | `slot('header')` | The core opens one slot itself, `header`: the filler gets an element next to the printer's name. It is shared, so add to it and don't empty it |
 | `ui` | See below |
 | `printing` | Whether a print runs or is paused. `on('printing', fn)` tells when that changes |
+| `running` | Whether a print runs and is not paused. `on('running', fn)` tells when that changes |
 | `objects`, `printer`, `url` | The names of Klipper's objects, the printer's name, the address of its web server |
 | `config()`, `commands()` | The settings in printer.cfg as Klipper reads them, and all commands with their help. Fetched once, when first asked for |
 | `file(path)`, `thumbnail(path, meta, min)` | The address of a print file, and of its picture |
@@ -87,7 +88,7 @@ A module uses only its element and `planar`. It never imports the core or anothe
 |---|---|
 | `h('button.btn', { title: 'x' }, 'text', ...)`, `svg(...)` | An element. Text stays text, so nothing from a printer can become HTML |
 | `put(el, text)` | Writes only if it changed |
-| `button(label, fn, { icon, kind, name, small, idle })` | Waits for the promise of `fn` and shows its error. `idle: true`: off during a print, with the reason as its tooltip. `b.lock('why')` switches it off, `b.lock(null)` on |
+| `button(label, fn, { icon, kind, name, small, idle })` | Waits for the promise of `fn` and shows its error. `idle: true`: off during a print, with the reason as its tooltip. `idle: 'pause'`: allowed in a pause. `b.lock('why')` switches it off, `b.lock(null)` on |
 | `number(name, send, { min, max, step, unit })` | A field that sends when it is entered. `set(v)` shows a value, but not while someone types |
 | `slider(name, send, { icon })`, `tabs(name, list, pick, on)` | |
 | `dialog(title, body, buttons, { icon, width })` | Gives `{ el, signal, close }`. It ends with the panel |

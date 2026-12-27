@@ -14,11 +14,14 @@ const store = {
 const printers = config.printers?.length ? config.printers : [{ name: location.hostname, url: location.origin }]
 const here = Math.max(0, printers.findIndex((p) => new URL(p.url, location.href).origin === location.origin))
 const links = [] // one for each printer that was opened or is followed
-let at = -1, printer, link, modules, ends = [], shown = '', tab = 0, frame, page = '', stopEdit = null
+let at = -1, printer, link, modules, ends = [], shown = '', laid = '', tab = 0, frame, page = '', stopEdit = null
 let boxes = new Map() // panel id: { box, end }
 let badges = new Map() // page: { n, why }
 
 const kind = () => (innerWidth <= 760 || innerHeight <= 520 || (innerWidth <= 1100 && innerHeight > innerWidth) ? 'phone' : innerWidth <= 1300 ? 'narrow' : 'wide')
+// While nothing prints, or in a pause, the grid is another one: moving matters then, and the height of the nozzle does not.
+const free = () => !(link.status.print_stats ? link.running : store.get('runs.' + printer.name))
+const place = () => { const k = kind(); return k === 'phone' || !free() ? k : k + '-free' }
 const sizes = (k) => (id) => grid.sizesFor(modules.panel(id)?.sizes ?? [], k)
 const known = (id) => { const p = modules.panel(id); return !!p && modules.usable(p.id) }
 
@@ -54,6 +57,7 @@ function open(i) {
     const usable = () => Object.keys(config.modules).filter(modules.usable).join()
     let was = usable()
     link.on('objects', () => { if (usable() !== was) { was = usable(); shown = null; actions() } route() }, frame.signal)
+    link.on('running', (on) => { store.set('runs.' + printer.name, on); draw() }, frame.signal)
     link.watch({ print_stats: ['filename'] }, ({ print_stats: p }) => $('sub').replaceChildren(p?.filename ? filename(p.filename) : ''), { signal: frame.signal })
     put($('title'), printer.name)
     put($('sub'), '')
@@ -101,9 +105,13 @@ function clear() { stopEdit?.(); ends.forEach((end) => end()); ends = []; for (c
 
 function draw() {
     menu()
-    const view = $('view'), k = kind(), now = page + k
-    if (now === shown) return
+    const view = $('view'), k = kind(), now = page + k, at = place()
+    if (now === shown) {
+        if (!page && at !== laid) { stopEdit?.(); laid = at; arrange(layout(at)) }
+        return
+    }
     shown = now
+    laid = at
     clear()
     // Such a page has its own title, and a Stop for each printer.
     document.body.classList.toggle('fleet', modules.pages().some((p) => p.fleet && p.key === page))
@@ -115,7 +123,7 @@ function draw() {
         else if (link.objects.length) view.append(h('p.empty', 'This printer has no such page.'))
         return
     }
-    const l = layout(k)
+    const l = layout(at)
     view.replaceChildren()
     if (k !== 'phone') return arrange(l)
     // The first panel stays, the others share the place under it.
@@ -160,7 +168,7 @@ function menu() {
 // ---- Layouts: from git, own changes in Moonraker's database, and a copy here so that the first paint need not wait
 
 const layoutKey = () => 'layouts.' + printer.name
-const fromGit = (k) => printer.layouts?.[k] ?? config.layouts?.[k] ?? []
+const fromGit = (k) => printer.layouts?.[k] ?? config.layouts?.[k] ?? (k.endsWith('-free') ? layout(k.slice(0, -5)) : [])
 function layout(k) {
     const l = store.get(layoutKey())?.[k] ?? fromGit(k)
     return k === 'phone' ? (Array.isArray(l) ? l : []).filter(known) : grid.clean(l, known, sizes(k))
@@ -190,9 +198,9 @@ function save(k, list) {
 }
 
 async function edit() {
-    const k = kind(), mine = link
+    const k = place(), mine = link
     const { editGrid, editTabs } = await import('./edit.js')
-    if (stopEdit || page || link !== mine || kind() !== k) return
+    if (stopEdit || page || link !== mine || place() !== k) return
     let list = layout(k)
     const board = {
         view: $('view'), kind: k, sizes: sizes(k), list: () => list, panels: modules.panels, info: modules.panel,

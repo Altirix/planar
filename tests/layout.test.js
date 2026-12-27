@@ -53,6 +53,20 @@ test('a panel is dragged, the others make room, and the printer keeps it', async
     clean(page); clean(other)
 })
 
+test('the layout of a free printer is its own', async () => {
+    const m = toolchanger({ printing: false }), page = await start(m)
+    await edit(page)
+    await text(page, '#editbar h1', 'not printing')
+    await page.click('[aria-label="Take Nozzle height off the page"]')
+    await settle(page)
+    assert.deepEqual(Object.keys(m.db), ['wide-free'])
+    // A print that starts meanwhile ends the editing.
+    m.set({ print_stats: { state: 'printing', filename: 'a.gcode' } })
+    await page.waitForFunction(() => !document.querySelector('.grab'))
+    assert.equal((await places(page)).height, '10,4,3,2')
+    clean(page)
+})
+
 test('the corner and the size buttons give only sizes of the panel', async () => {
     const m = toolchanger(), page = await start(m)
     await edit(page)

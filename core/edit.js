@@ -5,7 +5,7 @@ import { ask, button, dialog, h, icon, toast } from './ui.js'
 // `board` is what core/app.js lends: { view, kind, list(), set(list), sizes(id), panels(), info(id), reset(), json() }.
 export function editGrid(board, done) {
     const { view, sizes } = board, end = new AbortController(), on = { signal: end.signal }
-    const adds = h('.adds'), bar = h('div', { id: 'editbar' }, h('h1', 'Layout'), adds, h('.acts', button('Reset', reset, { icon: 'past' }), button('For git', () => gitDialog(board), { icon: 'git' }), button('Done', stop, { icon: 'ok', kind: 'primary' })))
+    const adds = h('.adds'), bar = h('div', { id: 'editbar' }, h('h1', board.kind.endsWith('-free') ? 'Layout, not printing' : 'Layout, printing'), adds, h('.acts', button('Reset', reset, { icon: 'past' }), button('For git', () => gitDialog(board), { icon: 'git' }), button('Done', stop, { icon: 'ok', kind: 'primary' })))
     document.getElementById('head').prepend(bar)
     view.classList.add('editing')
     let drag, stopped

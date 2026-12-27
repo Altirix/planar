@@ -16,8 +16,9 @@ export function fits(needs, have) {
 function button(link, signal, label, fn, options = {}) {
     const b = ui.button(label, fn, options)
     if (!options.idle) return b
-    const set = () => b.lock(link.printing ? (options.name ?? label) + ': not during a print' : null, 'print')
-    link.on('printing', set, signal)
+    const pause = options.idle === 'pause'
+    const set = () => b.lock((pause ? link.running : link.printing) ? (options.name ?? label) + ': not during a print' : null, 'print')
+    link.on(pause ? 'running' : 'printing', set, signal)
     set()
     return b
 }
@@ -73,6 +74,7 @@ export function createModules(entries, { link, printer = '', settings = {}, onCh
             get status() { return link.status },
             get objects() { return link.objects },
             get printing() { return link.printing },
+            get running() { return link.running },
             url: link.url,
             // The address of a print file, and of its picture that is at least `min` wide, or else the biggest.
             file: (path) => `${link.url}/server/files/gcodes/${path.split('/').map(encodeURIComponent).join('/')}`,

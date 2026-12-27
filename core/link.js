@@ -29,6 +29,8 @@ export function createLink(url, { socket: early, storage = globalThis.localStora
         call, run, watch, on, start, close, config, commands, hold,
         // Paused counts too: the print is still on the bed.
         get printing() { return ['printing', 'paused'].includes(link.status.print_stats?.state) },
+        // And this is only while it moves. In a pause, filament can be changed and the head moved out of the way.
+        get running() { return link.status.print_stats?.state === 'printing' },
         has: (name) => link.objects.some((o) => matches(name, o)) || link.components.includes(name),
         stop,
     }
@@ -199,9 +201,12 @@ export function createLink(url, { socket: early, storage = globalThis.localStora
     }
 
     // Whether a print runs decides what may be used, so it is always asked for.
-    let printing = false
+    let printing = false, running = false
     function watchPrint() {
-        watch({ print_stats: ['state', 'filename'] }, () => { if (link.printing !== printing) { printing = link.printing; emit('printing', printing) } })
+        watch({ print_stats: ['state', 'filename'] }, () => {
+            if (link.printing !== printing) { printing = link.printing; emit('printing', printing) }
+            if (link.running !== running) { running = link.running; emit('running', running) }
+        })
     }
 
     async function check() {
