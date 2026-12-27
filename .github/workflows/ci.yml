@@ -49,7 +49,8 @@ jobs:
       matrix:
         browser: [chromium, firefox, webkit]
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    # WebKit draws without a graphics card, about four times slower than the others.
+    timeout-minutes: 25
     env:
       BROWSER: ${{ matrix.browser }}
     steps:
