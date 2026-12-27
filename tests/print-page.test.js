@@ -6,7 +6,7 @@ import { mkdtempSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { build } from '../build.js'
-import { text, toolchanger, visit as open } from './moonraker.js'
+import { keeps, text, toolchanger, visit as open } from './moonraker.js'
 import { SIZES, sizes } from './sizes.js'
 
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT ?? 'playwright')
@@ -110,17 +110,41 @@ test('filament is fed and pulled with the nozzle in use, if it is warm', async (
     m.objects.extruder2.can_extrude = true
     m.objects.extruder.can_extrude = false
     const page = await visit(m), feed = page.locator('.m-filament >> text=Feed'), wrap = (g) => `SAVE_GCODE_STATE NAME=_planar_feed\nM83\n${g}\nRESTORE_GCODE_STATE NAME=_planar_feed`
-    await text(page, '.m-filament h2', 'tool 2')
+    await text(page, '.m-filament h2', 'Tool 2')
     await feed.click()
     await said(page, m, wrap('G1 E10 F300'))
     await page.getByLabel('Length', { exact: true }).selectOption('100')
     await page.click('.m-filament >> text=Pull')
     await said(page, m, wrap('G1 E-60 F300\nG1 E-40 F300'))
     m.set({ toolhead: { extruder: 'extruder' }, toolchanger: { tool_number: 0 } })
-    await text(page, '.m-filament h2', 'tool 0')
+    await text(page, '.m-filament h2', 'Tool 0')
     assert.match(await page.locator('.m-filament button').first().getAttribute('title'), /too cold/)
     m.set({ toolhead: { extruder: 'extruder2' }, toolchanger: { tool_number: 2 }, print_stats: { state: 'paused', filename: 'a.gcode' } })
     await page.waitForFunction(() => !document.querySelector('.m-filament button').disabled)
+    clean(page)
+})
+
+test('what is in a tool is said where the tool is', async () => {
+    const m = keeps(idle(), [{ material: 'PLA', color: 'e5484d' }, {}, { material: 'ABS', color: '4b8df0' }, {}, {}, {}]), page = await visit(m)
+    await text(page, '.m-filament .what', 'Tool 2: ABS')
+    await page.click('.m-filament .what')
+    await text(page, '.dlg h2', 'Filament in tool 2')
+    await page.click('.dlg >> text=PETG')
+    await page.getByLabel('Yellow').click()
+    await page.click('.dlg >> text=Save')
+    await said(page, m, 'SET_TOOL_FILAMENT T=2 MATERIAL=PETG COLOR=f0c02f')
+    await text(page, '.m-filament .what', 'Tool 2: PETG')
+    // From the tool itself, with a material that no chip has.
+    await page.click('.tool >> nth=0')
+    await text(page, '.dlg .what', 'PLA')
+    await page.click('.dlg >> text=Change…')
+    await page.getByLabel('Material', { exact: true }).fill('PLA Silk')
+    await page.click('.dlg >> text=Save')
+    await said(page, m, 'SET_TOOL_FILAMENT T=0 MATERIAL="PLA Silk" COLOR=e5484d')
+    await text(page, '.dlg .what', 'PLA Silk')
+    await page.click('.dlg >> text=Change…')
+    await page.getByLabel('Nothing is in it').click()
+    await said(page, m, 'SET_TOOL_FILAMENT T=0')
     clean(page)
 })
 

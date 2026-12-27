@@ -95,6 +95,22 @@ export function toolchanger({ printing = true } = {}) {
     return m
 }
 
+// klipper-config's tool_filament: what is in each tool, and the command that says so.
+export function keeps(m, tools) {
+    const none = { material: '', color: '', spool_id: null }, before = m.answers['printer.gcode.script']
+    m.objects.tool_filament = { tools: tools.map((t) => ({ ...none, ...t })) }
+    m.answers['printer.gcode.script'] = (p) => {
+        const [, n, rest] = /^SET_TOOL_FILAMENT T=(\d+)(.*)$/.exec(p.script) ?? []
+        if (n == null) return typeof before === 'function' ? before(p) : 'ok'
+        const v = Object.fromEntries([...rest.matchAll(/(\w+)=("[^"]*"|\S+)/g)].map(([, k, x]) => [k, x.replaceAll('"', '')]))
+        const l = structuredClone(m.objects.tool_filament.tools)
+        l[n] = { material: v.MATERIAL ?? '', color: v.COLOR ?? '', spool_id: v.SPOOL ? +v.SPOOL : null }
+        m.set({ tool_filament: { tools: l } })
+        return 'ok'
+    }
+    return m
+}
+
 // Opens the built page `out` in a browser context, with the made-up printers behind it.
 export async function visit(browser, out, m, { hash = '', width = 1440, height = 810, two, others, init, context, scheme = 'light', camera } = {}) {
     const ctx = context ?? await browser.newContext({ viewport: { width, height }, colorScheme: scheme, deviceScaleFactor: 1 }), page = await ctx.newPage()

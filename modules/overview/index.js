@@ -83,7 +83,7 @@ function tile(p) {
         if (parts.air) parts.air.set(s[chamber])
         picture()
     }
-    p.watch({ ...EXTRUDERS, print_stats: null, virtual_sdcard: ['progress', 'file_position'], gcode_move: ['speed_factor', 'gcode_position'], heater_bed: ['temperature', 'target'], toolhead: ['extruder'], toolchanger: ['tool_number'], 'tool *': ['tool_number', 'extruder'], 'gcode_macro *': ['color', 'material', 'spool_id'], 'temperature_sensor *': ['temperature'], 'heater_generic *': ['temperature', 'target'], 'filament_switch_sensor *': ['enabled', 'filament_detected'], 'filament_motion_sensor *': ['enabled', 'filament_detected'], display_status: ['message'] }, draw)
+    p.watch({ ...EXTRUDERS, print_stats: null, virtual_sdcard: ['progress', 'file_position'], gcode_move: ['speed_factor', 'gcode_position'], heater_bed: ['temperature', 'target'], toolhead: ['extruder'], toolchanger: ['tool_number'], tool_filament: null, 'tool *': ['tool_number', 'extruder'], 'gcode_macro *': ['color', 'material', 'spool_id'], 'temperature_sensor *': ['temperature'], 'heater_generic *': ['temperature', 'target'], 'filament_switch_sensor *': ['enabled', 'filament_detected'], 'filament_motion_sensor *': ['enabled', 'filament_detected'], display_status: ['message'] }, draw)
     p.on('state', draw)
     job.on(() => { layers.drawn = ''; draw() })
     const size = new ResizeObserver(() => { if (p.printing) { layers.drawn = ''; job.draw(layers) } })

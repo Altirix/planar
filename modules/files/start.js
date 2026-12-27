@@ -38,7 +38,8 @@ export async function startDialog(planar, path, meta) {
     // With a filament unit each colour of the file gets a lane. The best one is chosen already, and nothing is sent before Print.
     const unit = (await planar.slot('lanes')).find((x) => x.value)?.value, chosen = new Map()
     if (d.signal.aborted) return
-    const spools = new Map()
+    const spools = new Map(), asks = (await planar.slot('filament')).find((x) => x.value)?.value
+    if (d.signal.aborted) return
     const spool = async (id) => { if (!spools.has(id)) spools.set(id, call('server.spoolman.proxy', { request_method: 'GET', path: `/v1/spool/${id}` }).catch(() => null)); return spools.get(id) }
     const sensors = 'filament_switch_sensor *'
     let drawn
@@ -61,22 +62,24 @@ export async function startDialog(planar, path, meta) {
             return { n: u.n, why: w, e: h('span.has.lane' + (w ? '.w' : ''), w ? icon('warn') : dot(u.l.color), pick, w && h('small', w)) }
         })
     }
+    // What is in a tool can be put right here, if the printer keeps it.
+    const slotOf = (tool, inside, why) => (asks ? h('button.has' + (why ? '.w' : ''), { type: 'button', title: 'What is in it?', onclick: () => asks(tool) }, inside) : h('span.has' + (why ? '.w' : ''), inside))
     const dot = (c) => h('i.dot', { style: c ? '--c:' + c : '' })
     async function draw() {
         const s = planar.status, active = !tools && planar.has('spoolman') ? await (spools.get('active') ?? spools.set('active', call('server.spoolman.get_spool_id').then((r) => r.spool_id, () => null)).get('active')) : null
         const list = unit && needs.length ? drawLanes() : await Promise.all((needs.length ? needs : []).map(async (n) => {
-            const has = planar.holds(n.tool), id = has.spool ?? active, sp = id && planar.has('spoolman') ? await spool(id) : null
+            const tool = tools ? n.tool : 0, has = planar.holds(tool), id = has.spool ?? active, sp = id && planar.has('spoolman') ? await spool(id) : null
             const sensor = tools ? s[`filament_switch_sensor filament_T${n.tool}`] : Object.entries(s).find(([k]) => k.startsWith('filament_switch_sensor '))?.[1]
             const empty = sensor?.enabled && sensor.filament_detected === false, material = has.material || sp?.filament?.material || '', left = sp?.remaining_weight
             const why = empty ? 'empty' : material && n.type && material.toUpperCase() !== n.type.toUpperCase() ? 'holds ' + material : left != null && n.grams > left ? `only ${Math.round(left)} g left` : ''
-            return { n, why, color: has.color ?? (sp?.filament?.color_hex ? '#' + sp.filament.color_hex : null), text: [material, left != null && Math.round(left) + ' g'].filter(Boolean).join(' '), known: tools || !!sp || !!sensor }
+            return { n, why, color: has.color ?? (sp?.filament?.color_hex ? '#' + sp.filament.color_hex : null), text: [material || (asks && 'not set'), left != null && Math.round(left) + ' g'].filter(Boolean).join(' '), known: tools || !!sp || !!sensor || !!has.material, tool }
         }))
         if (d.signal.aborted) return
         const key = JSON.stringify([list.map((l) => ({ ...l, e: l.e?.outerHTML, chosen: [...chosen] })), Object.keys(s.bed_mesh?.profiles ?? {})])
         if (key === drawn) return
         drawn = key
-        rows.replaceChildren(...list.map(({ n, why, color, text, known, e }) => h('.map1', h('span', dot(n.color), n.type || 'Filament', n.grams ? h('small', Math.round(n.grams) + ' g') : ''), icon('play'),
-            e ?? (known ? h('span.has' + (why ? '.w' : ''), why ? icon('warn') : dot(color), tools ? `Tool ${n.tool}` : 'Loaded', h('small', why || text)) : h('span.has', h('small', 'not known'))))))
+        rows.replaceChildren(...list.map(({ n, why, color, text, known, e, tool }) => h('.map1', h('span', dot(n.color), n.type || 'Filament', n.grams ? h('small', Math.round(n.grams) + ' g') : ''), icon('play'),
+            e ?? slotOf(tool, known ? [why ? icon('warn') : dot(color), tools ? `Tool ${n.tool}` : 'Loaded', h('small', why || text)] : [h('small', 'not known')], why))))
         print.lastChild.data = list.some((l) => l.why) ? 'Print anyway' : 'Print'
         const profiles = Object.keys(s.bed_mesh?.profiles ?? {}).filter((p) => /^[^\s"']+$/.test(p))
         if (planar.has('bed_mesh') && 'PRINT_OPTIONS' in commands) {
@@ -91,7 +94,7 @@ export async function startDialog(planar, path, meta) {
         }
     }
     const names = planar.objects.filter((o) => /^gcode_macro T\d+$/i.test(o))
-    planar.watch({ [sensors]: ['enabled', 'filament_detected'], bed_mesh: ['profiles'], ...Object.fromEntries(names.map((n) => [n, ['color', 'material', 'spool_id']])) }, draw, d.signal)
+    planar.watch({ [sensors]: ['enabled', 'filament_detected'], bed_mesh: ['profiles'], tool_filament: null, ...Object.fromEntries(names.map((n) => [n, ['color', 'material', 'spool_id']])) }, draw, d.signal)
     if (unit) planar.watch(unit.want, draw, d.signal)
     draw()
 }

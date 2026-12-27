@@ -19,7 +19,7 @@ async function open(planar, box, path, ready, signal) {
 }
 
 const printing = (planar) => (planar.printing ? planar.status.print_stats.filename : null)
-const FOLLOW = { 'gcode_macro *': ['color', 'material', 'spool_id'],  print_stats: ['filename', 'state'], virtual_sdcard: ['file_position'], toolhead: ['axis_minimum', 'axis_maximum'] }
+const FOLLOW = { tool_filament: null, 'gcode_macro *': ['color', 'material', 'spool_id'],  print_stats: ['filename', 'state'], virtual_sdcard: ['file_position'], toolhead: ['axis_minimum', 'axis_maximum'] }
 
 export function small(planar, el, signal) {
     const { h } = planar.ui, canvas = h('canvas', { role: 'img', ariaLabel: 'The print so far' }), note = h('.note'), root = h('.m-gcode.small', canvas, note)

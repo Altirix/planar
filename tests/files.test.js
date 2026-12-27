@@ -6,7 +6,7 @@ import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { build } from '../build.js'
-import { text, toolchanger, visit } from './moonraker.js'
+import { keeps, text, toolchanger, visit } from './moonraker.js'
 import { SIZES, sizes } from './sizes.js'
 
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT ?? 'playwright')
@@ -55,6 +55,20 @@ test('a print starts with the saved mesh of its filament, and warns about what t
     assert.deepEqual(calls(m, 'printer.print.start'), [{ filename: 'tool_dock.gcode' }])
     assert.deepEqual(calls(m, 'server.job_queue.post_job'), [{ filenames: ['tool_dock.gcode'] }])
     assert.equal(new URL(page.url()).hash, '#/one.test')
+    clean(page)
+})
+
+test('what is in a tool can be put right before the print', async () => {
+    const m = keeps(idle(), [{ material: 'PETG', color: 'e5484d' }, {}, {}, {}, {}, {}]), page = await files(m)
+    await page.click('[data-file="tool_dock.gcode"]')
+    await page.click('.pick >> text=Print…')
+    await text(page, '.maps', 'holds PETG')
+    await page.click('.maps button.has')
+    await text(page, '.dlg:has(.choose) h2', 'Filament in tool 0')
+    await page.click('.choose >> text=PLA')
+    await page.click('.dlg >> text=Save')
+    await page.waitForFunction(() => document.querySelector('.maps .has:not(.w)')?.textContent.includes('PLA'))
+    assert.equal(await page.locator('.dlg footer .primary').textContent(), 'Print')
     clean(page)
 })
 
