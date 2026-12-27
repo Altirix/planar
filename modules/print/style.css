@@ -47,3 +47,4 @@
 .gauges{width:100%;padding:0;border:0;background:none;text-align:left;cursor:pointer}.gauges:hover{background:#ffffff0d}
 .spare{border-top:1px solid var(--equip-line);min-width:0}.spare:empty{display:none}
 @container pan (max-height:420px){.spare{display:none}}
+.what{display:flex;gap:8px;align-items:center;min-width:0}.dot{width:12px;height:12px;border-radius:50%;background:var(--c);border:1px solid var(--border)}

@@ -2,5 +2,11 @@
   "name": "Filament", "api": 1, "icon": "spool", "style": "style.css",
   "needs": { "all": ["extruder"] },
   "panels": { "main": { "sizes": [[3, 2], [3, 3], [6, 2]] } },
-  "settings": { "lengths": [5, 10, 25, 50, 100], "speed": 5 }
+  "slots": { "spool": "Picking a spool, see the module lanes" },
+  "fills": { "filament": "picker" },
+  "settings": {
+    "lengths": [5, 10, 25, 50, 100], "speed": 5,
+    "materials": ["PLA", "PETG", "ABS", "ASA", "TPU", "PC", "PA"],
+    "colors": { "White": "#ffffff", "Grey": "#8b8e82", "Black": "#1a1a1a", "Red": "#e5484d", "Orange": "#f07b2f", "Yellow": "#f0c02f", "Green": "#3fb765", "Blue": "#4b8df0", "Purple": "#8e5bd8" }
+  }
 }

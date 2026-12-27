@@ -81,8 +81,11 @@ export function createModules(entries, { link, printer = '', settings = {}, onCh
                 const all = [...(meta?.thumbnails ?? [])].sort((a, b) => a.width - b.width), t = all.find((x) => x.width >= min) ?? all.at(-1)
                 return t ? this.file([...path.split('/').slice(0, -1), t.relative_path].join('/')) + `?${Math.round(meta.modified ?? 0)}` : null
             },
-            // What is in a tool, from the variables of its macro. Watch those to know when it changes.
+            // What is in a tool: from klipper-config's tool_filament, else from the variables of its macro. Watch those to
+            // know when it changes.
             holds(tool) {
+                const kept = link.status.tool_filament?.tools?.[tool]
+                if (kept) return { color: ui.color(kept.color), material: kept.material || '', spool: kept.spool_id ?? null }
                 const name = link.objects.find((o) => o.toLowerCase() === 'gcode_macro t' + tool), m = link.status[name] ?? {}
                 return { color: ui.color(m.color), material: m.material || '', spool: m.spool_id ?? null }
             },
