@@ -55,7 +55,7 @@ for (const [width, height] of [[1440, 810], [390, 844], [844, 390]]) test(`Stop 
     const m = toolchanger(), page = await visit(m, { width, height })
     await page.click('[data-panel="heat.main"] .name')
     await text(page, '.dlg h2', 'Temperatures')
-    await page.click('#stop', { timeout: 1000 })
+    await page.click('#stop', { timeout: 10000 })
     assert.ok(m.asked.some(([a]) => a === 'printer.emergency_stop'))
     clean(page)
 })
@@ -295,6 +295,8 @@ test('G-code from a macro name or a file name is text, not HTML', async () => {
     const m = toolchanger()
     m.objects.print_stats.filename = '<img src=x onerror=window.bad=1>.gcode'
     const page = await visit(m)
+    // A line that comes before the console listens is in the history of a real Moonraker, but not of this one.
+    await text(page, '.log', 'M104 T3')
     m.tell('notify_gcode_response', '<img src=x onerror=window.bad=1>')
     await text(page, '.log', '<img')
     await text(page, '#sub', '<img')

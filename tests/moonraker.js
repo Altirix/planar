@@ -149,7 +149,8 @@ export async function visit(browser, out, m, { hash = '', width = 1440, height =
     await page.goto('http://one.test/' + hash)
     return page
 }
-export const text = (page, sel, want) => page.waitForFunction(([s, w]) => document.querySelector(s)?.textContent.includes(w), [sel, want], { timeout: 5000 })
+// A limit for a hang, not for speed: WebKit on a CI machine can take ten seconds for a page.
+export const text = (page, sel, want) => page.waitForFunction(([s, w]) => document.querySelector(s)?.textContent.includes(w), [sel, want], { timeout: 20000 })
 
 // A printer whose Machine page has something to say: boards, drivers, services, warnings, values on their way to git.
 export function busyMachine(options) {
