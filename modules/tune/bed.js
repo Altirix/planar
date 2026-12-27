@@ -9,7 +9,7 @@ const rgb = (t) => { // -1 to 1: blue, gray, orange. The middle is no color, so 
 }
 
 export async function show(el, planar) {
-    const { h, icon, button, ask, dialog, put, toast } = planar.ui
+    const { h, icon, button, ask, put, toast } = planar.ui
     let sel = null, drawn = ''
     const has = (o) => planar.has(o), level = has('quad_gantry_level') ? ['Gantry', 'QUAD_GANTRY_LEVEL'] : has('z_tilt') || has('z_tilt_ng') ? ['Level', 'Z_TILT_ADJUST'] : null
     const cells = h('canvas.cells', { role: 'img' }), iso = h('canvas.iso', { role: 'img', ariaLabel: 'The bed from the side, heights exaggerated' }), view = h('.equip.meshes', cells, iso), none = h('.equip.meshes', { hidden: true }, h('.empty', has('bed_mesh') ? 'No mesh yet. Measure the bed.' : 'This printer has no bed mesh. The screws are on the right.'))

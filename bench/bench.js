@@ -29,7 +29,7 @@ async function visit(profile, url) {
     await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: d.latency, downloadThroughput: d.down, uploadThroughput: d.down })
     await cdp.send('Emulation.setCPUThrottlingRate', { rate: d.cpu })
     await page.goto(url, { waitUntil: 'commit' })
-    await page.waitForFunction(() => window.__seen?.all, null, { timeout: 60000, polling: 50 }).catch(async (e) => { throw new Error(`${url} ${JSON.stringify(await page.evaluate(() => window.__seen))}`) })
+    await page.waitForFunction(() => window.__seen?.all, null, { timeout: 60000, polling: 50 }).catch(async () => { throw new Error(`${url} ${JSON.stringify(await page.evaluate(() => window.__seen))}`) })
     const seen = await page.evaluate(() => window.__seen)
     await page.waitForTimeout(1000)
     await context.close()

@@ -80,7 +80,7 @@ export function title(name) {
     if (known) return known
     return short(/^[A-Z0-9 ]+$/.test(words) && words.length > 4 ? words[0] + words.slice(1).toLowerCase() : words[0].toUpperCase() + words.slice(1))
 }
-const short = (t) => t.replace(/\b(pid|led|mcu|usb|psu|rgb|xyz?|z)\b/g, (w) => w.toUpperCase())
+const short = (t) => t.replace(/\b(pid|led|mcu|usb|psu|rgb|xyz?|z)\b/gi, (w) => w.toUpperCase())
 export function duration(s) {
     if (s == null || !isFinite(s)) return '–'
     const m = Math.round(s / 60), hours = Math.floor(m / 60)
@@ -123,7 +123,10 @@ export const fail = (e) => { console.warn(e); toast(e?.message ?? String(e), 'ba
 
 // ---- Buttons and fields
 
+/** @typedef {{ icon?: string, kind?: string, name?: string, small?: boolean }} ButtonOptions */
+
 // Waits for what it started, so a slow answer is not asked for twice, and an error is always shown.
+/** @param {any} label @param {(event: any) => any} fn @param {ButtonOptions} [options] */
 export function button(label, fn, { icon: i, kind = '', name, small } = {}) {
     const b = h('button.btn' + (kind ? '.' + kind : '') + (label ? '' : '.sq') + (small ? '.small' : ''), { type: 'button' }, i && icon(i), label)
     if (name) b.ariaLabel = b.title = name
@@ -148,6 +151,7 @@ export function button(label, fn, { icon: i, kind = '', name, small } = {}) {
 }
 
 // A number that is sent when it is entered. `set` shows the printer's value, but not under someone's fingers.
+/** @param {string} name @param {(v: number) => any} send @param {{ min?: number, max?: number, step?: number | 'any', unit?: string }} [options] */
 export function number(name, send, { min, max, step = 'any', unit } = {}) {
     const e = h('input.field.num', { type: 'number', ariaLabel: name, inputMode: 'decimal', step, title: name + (unit ? `, ${unit}` : '') })
     if (min != null) e.min = min
@@ -171,6 +175,7 @@ export function number(name, send, { min, max, step = 'any', unit } = {}) {
 }
 
 // 0 to 1. It sends when let go, or when it rests for a moment.
+/** @param {string} name @param {(v: number) => any} send @param {{ icon?: string, step?: number }} [options] */
 export function slider(name, send, { icon: i, step = 0.01 } = {}) {
     const input = h('input', { type: 'range', min: 0, max: 1, step, ariaLabel: name }), out = h('output')
     let held = 0, timer
@@ -188,8 +193,9 @@ export function slider(name, send, { icon: i, step = 0.01 } = {}) {
 // ---- Dialogs. Not the browser's own kind: that one covers Stop, and Stop is never covered.
 
 const open = []
+/** @param {string} name @param {any} body @param {any[]} [actions] @param {{ icon?: string, width?: number, stay?: boolean, onClose?: () => void }} [options] */
 export function dialog(name, body, actions = [], { icon: i, width, stay, onClose } = {}) {
-    const end = new AbortController(), from = document.activeElement
+    const end = new AbortController(), from = /** @type {HTMLElement} */ (document.activeElement)
     const x = button('', () => d.close(), { icon: 'x', name: 'Close' })
     const box = h('.dlg', { role: 'dialog', ariaModal: 'true', ariaLabel: name, tabIndex: -1, style: width ? `--w:${width}px` : null },
         h('header', i && icon(i), h('h2', name), !stay && x), h('.bd', body), actions.length > 0 && h('footer', actions))
@@ -219,10 +225,11 @@ export const closeDialogs = () => { for (const d of [...open]) d.close() }
 function behind() {
     for (const id of ['printers', 'pages', 'top', 'actions', 'edit', 'editbar', 'view']) { const e = document.getElementById(id); if (e) e.inert = open.length > 0 }
     const all = document.getElementById('dialogs').children
-    ;[...all].forEach((e, i) => { e.inert = i < all.length - 1 })
+    ;[...all].forEach((/** @type {HTMLElement} */ e, i) => { e.inert = i < all.length - 1 })
 }
 
 // A question. Resolves with the fields' values, or null.
+/** @param {string} name @param {{ text?: string, ok?: string, icon?: string, danger?: boolean, fields?: any[] }} [options] @returns {Promise<any>} */
 export function ask(name, { text, ok = 'OK', icon: i, danger, fields = [] } = {}) {
     return new Promise((resolve) => {
         const inputs = fields.map((f) => h('label.fld', h('span', f.label ?? f.name), f.input ?? h('input.field', { name: f.name, type: f.type ?? 'text', placeholder: f.placeholder ?? '', value: f.value ?? '', required: f.required ?? false, step: 'any', autocomplete: 'off' })))

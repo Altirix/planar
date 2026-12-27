@@ -2,7 +2,7 @@
 const LEVEL = { QUAD_GANTRY_LEVEL: 'Level the gantry', Z_TILT_ADJUST: 'Tilt the bed level', SCREWS_TILT_CALCULATE: 'Turn the bed screws', DELTA_CALIBRATE: 'Calibrate the delta' }
 
 export function main(el, planar) {
-    const { button, dialog, h, icon, number, put, tabs } = planar.ui, { steps, speed } = planar.settings
+    const { button, dialog, h, number, put } = planar.ui, { steps, speed } = planar.settings
     let step = planar.store.get('step', 10), zMax = 10
     if (!steps.includes(step)) step = steps.at(-1)
     planar.config().then((c) => { zMax = c.printer?.max_z_velocity ?? zMax }).catch(() => {})
