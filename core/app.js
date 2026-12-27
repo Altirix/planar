@@ -235,7 +235,7 @@ function state() {
     const why = link.message.replace(/\s*Once the underlying issue is corrected[\s\S]*$/, '').trim()
     const fill = (title, text, ...buttons) => { halt.hidden = !title; put($('state'), title); put($('why'), text); $('again').replaceChildren(...buttons) }
     halt.toggleAttribute('data-bad', s === 'shutdown' || s === 'error')
-    const restart = button('Restart', () => link.call('printer.firmware_restart'), { icon: 'past', kind: 'primary', name: 'Restart Klipper and the boards' })
+    const restart = button('Restart', () => link.call('printer.firmware_restart'), { icon: 'again', kind: 'primary', name: 'Restart Klipper and the boards' })
     if (s === 'ready' || s === 'connecting') fill('', '')
     if (s === 'connecting') {
         put($('state'), text)

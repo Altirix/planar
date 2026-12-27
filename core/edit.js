@@ -5,13 +5,13 @@ import { ask, button, dialog, h, icon, toast } from './ui.js'
 // `board` is what core/app.js lends: { view, kind, list(), set(list), sizes(id), panels(), info(id), reset(), json() }.
 export function editGrid(board, done) {
     const { view, sizes } = board, end = new AbortController(), on = { signal: end.signal }
-    const adds = h('.adds'), bar = h('div', { id: 'editbar' }, h('h1', board.kind.endsWith('-free') ? 'Layout, not printing' : 'Layout, printing'), adds, h('.acts', button('Reset', reset, { icon: 'past' }), button('For git', () => gitDialog(board), { icon: 'git' }), button('Done', stop, { icon: 'ok', kind: 'primary' })))
+    const adds = h('.adds'), bar = h('div', { id: 'editbar' }, h('h1', board.kind.endsWith('-free') ? 'Layout, not printing' : 'Layout, printing'), adds, h('.acts', button('Reset', reset, { icon: 'again' }), button('For git', () => gitDialog(board), { icon: 'git' }), button('Done', stop, { icon: 'ok', kind: 'primary' })))
     document.getElementById('head').prepend(bar)
     view.classList.add('editing')
     let drag, stopped
 
     async function reset() {
-        if (await ask('Back to the layout from git?', { text: 'Your own places and sizes for this window width are forgotten.', ok: 'Reset', icon: 'past' })) { board.reset(); draw() }
+        if (await ask('Back to the layout from git?', { text: 'Your own places and sizes for this window width are forgotten.', ok: 'Reset', icon: 'again' })) { board.reset(); draw() }
     }
     function stop() { if (stopped) return; stopped = true; end.abort(); bar.remove(); view.classList.remove('editing'); view.querySelectorAll('.grab').forEach((g) => g.remove()); done() }
     const set = (list, focus) => { if (!list) return toast('There is no room for that'); board.set(list); draw(); if (focus) view.querySelector(`[data-panel="${focus}"] .grab`)?.focus() }

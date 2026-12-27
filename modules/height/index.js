@@ -8,7 +8,7 @@ export function main(el, planar) {
         if (!apply) throw new Error('This printer has neither a probe nor a Z endstop to save it for')
         if (await planar.save(apply)) toast('Saved')
     }, { icon: 'save', small: true, name: 'Save this height' })
-    const back = button('', () => planar.run('SET_GCODE_OFFSET Z=0' + move()), { icon: 'past', small: true, name: 'Back to the saved height' })
+    const back = button('', () => planar.run('SET_GCODE_OFFSET Z=0' + move()), { icon: 'again', small: true, name: 'Back to the saved height' })
     const text = (v) => (v < 0 ? '−' : '+') + String(Math.abs(v)).replace(/^0/, '')
     el.append(h('.card.mid', h('.ph', h('h2', 'Nozzle height'), back, save, value), h('.in.even', planar.settings.steps.map((v) => button(text(v), () => planar.run(`SET_GCODE_OFFSET Z_ADJUST=${v}${move()}`), { name: v < 0 ? `${-v} mm closer to the bed` : `${v} mm further from the bed` })))))
     planar.watch({ gcode_move: ['homing_origin'], toolhead: ['homed_axes'] }, ({ gcode_move: m }) => {

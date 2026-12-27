@@ -37,11 +37,11 @@ function tile(p) {
 
     // ---- What can be done from here. Stop is always there, apart from the others.
     const pause = button('Pause', () => p.call('printer.print.pause'), { icon: 'pause' }), resume = button('Resume', () => p.call('printer.print.resume'), { icon: 'play', kind: 'primary' })
-    const cancel = button('', async () => { if (await ask(`Cancel the print on ${p.printer}?`, { text: `${job.last()}, ${Math.floor(job.progress() * 100)} % done. It can't be continued afterwards.`, ok: 'Cancel the print', danger: true })) await p.call('printer.print.cancel') }, { icon: 'x', name: `Cancel the print on ${p.printer}` })
-    const print = button('Print…', () => p.go('files.all'), { icon: 'add', kind: 'primary' }), start = button('Restart', () => p.call('printer.firmware_restart'), { icon: 'past', kind: 'primary', name: `Restart Klipper on ${p.printer}` })
+    const cancel = button('Cancel', async () => { if (await ask(`Cancel the print on ${p.printer}?`, { text: `${job.last()}, ${Math.floor(job.progress() * 100)} % done. It can't be continued afterwards.`, ok: 'Cancel the print', danger: true })) await p.call('printer.print.cancel') }, { icon: 'x', name: `Cancel the print on ${p.printer}` })
+    const print = button('Print…', () => p.go('files.all'), { icon: 'add', kind: 'primary' }), start = button('Restart', () => p.call('printer.firmware_restart'), { icon: 'again', kind: 'primary', name: `Restart Klipper on ${p.printer}` })
     const halt = button('Stop', () => p.stop().catch((e) => fail(new Error(`Stop did not reach ${p.printer}. Use the power switch.\n${e.message}`))), { icon: 'stop', kind: 'bad', name: `Stop ${p.printer} at once` })
     halt.classList.add('halt')
-    pause.classList.add('short'); resume.classList.add('short')
+    pause.classList.add('short'); resume.classList.add('short'); cancel.classList.add('short')
 
     const heat = (i, o, goal) => { const v = h('b'), fill = h('i'), mark = h('u'); return { e: h('.heat', icon(i), h('.hb', fill, mark), v), set(x) { const top = goal ?? 120; put(v, Math.round(x.temperature) + '°'); fill.style.width = Math.min(100, x.temperature / top * 100) + '%'; fill.style.setProperty('--h', Math.min(100, Math.max(0, (x.temperature - 25) / (top - 25) * 100)) + '%'); mark.hidden = !(x.target > 0); mark.style.left = Math.min(100, (x.target ?? 0) / top * 100) + '%' } } }
     const spool = (t) => { const ring = svg('circle', { cx: 19, cy: 19, r: 14, class: 'ring' }), temp = h('span'); return { e: h('.spool', { title: `Tool ${t}` }, svg('svg', { viewBox: '0 0 38 44' }, ring, svg('text', { x: 19, y: 23.5, 'text-anchor': 'middle' }, String(t)), svg('path', { class: 'tip', d: 'M14 39h10l-5 5z' })), temp), ring, temp } }
@@ -56,7 +56,7 @@ function tile(p) {
         if (runs) {
             const part = String(Math.floor(job.progress() * 100)), rest = job.remaining()
             if (big.firstChild?.data !== part) big.replaceChildren(part, h('small', '%'))
-            put(left, duration(paused ? ps.print_duration : rest)); put(end, paused ? 'Paused' : rest == null ? '' : clock(Date.now() + rest * 1000))
+            put(left, paused ? duration(ps.print_duration) + ' printed' : rest == null ? '' : duration(rest) + ' left'); put(end, paused ? 'Paused' : rest == null ? '' : 'done ' + clock(Date.now() + rest * 1000))
             job.draw(layers)
         } else {
             put(big, { free: ps.state === 'error' ? 'Failed' : ps.state === 'complete' ? 'Done' : 'Free', down: 'Stopped', wait: 'No answer' }[doing])

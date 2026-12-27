@@ -175,5 +175,5 @@ export function createModules(entries, { link, printer = '', settings = {}, onCh
 }
 
 function stopped(name, again) {
-    return ui.h('.stopped', ui.icon('warn'), ui.h('b', `${name} stopped`), ui.button('Start again', again, { icon: 'past' }))
+    return ui.h('.stopped', ui.icon('warn'), ui.h('b', `${name} stopped`), ui.button('Start again', again, { icon: 'again' }))
 }

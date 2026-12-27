@@ -9,7 +9,7 @@ function form(planar, signal) {
         input.oninput = () => { held = Infinity; show(+input.value); field.set(input.value) }
         input.onchange = () => { held = Date.now() + 1500; planar.run(`${code} S${input.value}`).catch(planar.ui.fail) }
         // A speed that is off is the first thing to look for, so one press brings it back.
-        const back = button('', () => planar.run(`${code} S100`), { icon: 'past', small: true, name: `${name} back to 100 %` })
+        const back = button('', () => planar.run(`${code} S100`), { icon: 'again', small: true, name: `${name} back to 100 %` })
         return { e: h('.ratio.slide', { title: name }, icon(i), input, field, back), set(v) { if (v == null) return; const p = Math.round(v * 100); field.set(p); back.style.visibility = p === 100 ? 'hidden' : ''; if (Date.now() > held) show(p) } }
     }
     const speed = ratio('speed', 'Speed', 'M220'), flow = ratio('flow', 'Flow', 'M221')
@@ -29,7 +29,7 @@ function form(planar, signal) {
     const loadConfig = () => planar.config().then((c) => { config = c; draw() }).catch(() => {})
     const written = (l) => { const [s, o] = at(l.where), v = config[s]?.[o]; return v == null ? null : +v }
     const changed = () => LIST.filter((l) => { const v = l.get(), w = written(l); return v != null && w != null && Math.abs(v - w) > 1e-4 })
-    const reset = button('Reset', async () => { for (const l of changed()) await planar.run(l.code(written(l))) }, { icon: 'past', small: true, name: 'Back to what the config says' })
+    const reset = button('Reset', async () => { for (const l of changed()) await planar.run(l.code(written(l))) }, { icon: 'again', small: true, name: 'Back to what the config says' })
     const git = button('For git…', () => {
         const by = {}
         for (const l of changed()) { const [s, o] = at(l.where); (by[s] ??= []).push(`${o}: ${round(l.get())}`) }

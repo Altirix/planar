@@ -12,8 +12,8 @@ export function show(el, planar) {
     // ---- The line on top
     const sure = (name, text, fn, options) => button(name, async () => { if (await ask(`${name}?`, { text, ok: name, danger: true })) await fn() }, { idle: true, ...options })
     const LOST = 'Homing, levelling and the temperatures are lost.'
-    const bar = h('.acts.bar', sure('Restart Klipper', LOST, () => planar.call('printer.restart'), { icon: 'past' }), sure('Restart boards', LOST, () => planar.call('printer.firmware_restart'), { icon: 'chip', name: 'Restart Klipper and its boards' }), h('span.push'),
-        button('Logs', () => logs(), { icon: 'load' }), sure('Reboot', 'The whole host starts again. That takes a minute or two.', () => planar.call('machine.reboot'), { icon: 'past' }), sure('Shut down', 'Someone has to switch the printer on again by hand.', () => planar.call('machine.shutdown'), { icon: 'power' }))
+    const bar = h('.acts.bar', sure('Restart Klipper', LOST, () => planar.call('printer.restart'), { icon: 'again' }), sure('Restart boards', LOST, () => planar.call('printer.firmware_restart'), { icon: 'chip', name: 'Restart Klipper and its boards' }), h('span.push'),
+        button('Logs', () => logs(), { icon: 'load' }), sure('Reboot', 'The whole host starts again. That takes a minute or two.', () => planar.call('machine.reboot'), { icon: 'again' }), sure('Shut down', 'Someone has to switch the printer on again by hand.', () => planar.call('machine.shutdown'), { icon: 'power' }))
 
     // ---- The host
     const meter = (name) => { const v = h('b', '–'), i = h('i'), e = h('div', h('span.t', name, v), h('.bar1', i)); return { e, set(text, part) { put(v, text); i.style.width = Math.max(0, Math.min(1, part || 0)) * 100 + '%'; e.classList.toggle('high', part > 0.9) } } }
@@ -105,7 +105,7 @@ export function show(el, planar) {
         const l = Object.entries(state)
         serviceCard.hidden = !l.length
         services.replaceChildren(...l.map(([n, s]) => { const up = s.active_state === 'active'
-            return h('.rw.svc', h('span.' + (up ? 'ok' : 'bad'), { title: s.active_state }, icon(up ? 'ok' : 'x')), h('span.ell', n), !up && h('small.bad', s.active_state), button('', async () => { if (await ask(`Restart ${n}?`, { ok: 'Restart', text: n === 'moonraker' ? 'This page connects again by itself.' : '' })) await planar.call('machine.services.restart', { service: n }) }, { icon: 'past', name: `Restart ${n}`, small: true, idle: /^klipper/.test(n) })) }))
+            return h('.rw.svc', h('span.' + (up ? 'ok' : 'bad'), { title: s.active_state }, icon(up ? 'ok' : 'x')), h('span.ell', n), !up && h('small.bad', s.active_state), button('', async () => { if (await ask(`Restart ${n}?`, { ok: 'Restart', text: n === 'moonraker' ? 'This page connects again by itself.' : '' })) await planar.call('machine.services.restart', { service: n }) }, { icon: 'again', name: `Restart ${n}`, small: true, idle: /^klipper/.test(n) })) }))
     }
     planar.on('notify_service_state_changed', (c) => { state = { ...state, ...c }; drawServices() })
 
@@ -127,7 +127,7 @@ export function show(el, planar) {
     }
     planar.on('notify_power_changed', (d) => { const o = devices.find((x) => x.device === d.device); if (o) { Object.assign(o, d); drawPower() } })
 
-    const ends = h('.pills'), sensors = h('.pills'), check = button('Check', () => endstops(), { small: true, idle: true, icon: 'past', name: 'Read the endstops' }), switches = card(null, 'services', h('.ph', h('h2', 'Switches'), check), ends, sensors)
+    const ends = h('.pills'), sensors = h('.pills'), check = button('Check', () => endstops(), { small: true, idle: true, icon: 'again', name: 'Read the endstops' }), switches = card(null, 'services', h('.ph', h('h2', 'Switches'), check), ends, sensors)
     const pill = (name, hit, words) => h('span.pill' + (hit ? '.hit' : ''), { title: hit ? words[0] : words[1] }, h('i'), name)
     async function endstops() {
         const r = await planar.call('printer.query_endstops.status')
@@ -157,7 +157,7 @@ export function show(el, planar) {
     async function logs() {
         const { ...all } = await planar.call('server.files.list', { root: 'logs' }), l = Object.values(all).sort((a, b) => b.modified - a.modified)
         dialog('Logs', l.map((f) => h('.rw.log', h('b.ell', f.path), h('small', day(f.modified)), h('span.r.muted', bytes(f.size)), h('a.btn.small.sq', { href: `${planar.url}/server/files/logs/${f.path.split('/').map(encodeURIComponent).join('/')}`, download: f.path.split('/').at(-1), ariaLabel: `Download ${f.path}` }, icon('load')))),
-            [button('Start new logs', async () => { await planar.call('server.logs.rollover'); toast('New logs started') }, { icon: 'past', idle: true })], { icon: 'load', width: 560 })
+            [button('Start new logs', async () => { await planar.call('server.logs.rollover'); toast('New logs started') }, { icon: 'again', idle: true })], { icon: 'load', width: 560 })
     }
     async function find() {
         const get = (kind) => planar.call('machine.peripherals.' + kind).catch(() => ({})), can = Object.keys((await planar.call('machine.system_info').catch(() => null))?.system_info?.canbus ?? {})
