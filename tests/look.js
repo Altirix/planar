@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { build } from '../build.js'
 import { toolchanger, visit } from './moonraker.js'
 
-const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT ?? 'playwright')
+const { [process.env.BROWSER ?? 'chromium']: chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT ?? 'playwright')
 const [folder, ...args] = process.argv.slice(2), HERE = new URL('..', import.meta.url).pathname
 const out = join(mkdtempSync(join(tmpdir(), 'planar-')), 'dist'), camera = readFileSync(join(HERE, 'tests/cam.jpg'))
 build(join(HERE, 'planar.json'), out)

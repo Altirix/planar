@@ -33,6 +33,13 @@ export async function startDialog(planar, path, meta) {
     const d = planar.ui.dialog(plain(path), [box], [print, queued && button('Queue', async () => { await enqueue(planar, Array(times).fill(path)); d.close() }, { icon: 'add' }),
         queued && h('span.times', button('', () => step(-1), { icon: 'M4 10h12', name: 'Once less' }), h('span', count, ' ×'), button('', () => step(1), { icon: 'add', name: 'Once more' }))].filter(Boolean), { width: 700 })
 
+    // Right after an upload Moonraker has not read the file yet, or still answers for the one it replaced.
+    planar.on('notify_metadata_update', (now) => {
+        if (now.filename !== path || d.signal.aborted) return
+        d.close()
+        return startDialog(planar, path, now)
+    })
+
     // ---- What the file needs, and what is in the tools
 
     // With a filament unit each colour of the file gets a lane. The best one is chosen already, and nothing is sent before Print.

@@ -26,7 +26,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;mi
 @container pan (max-width:760px){.when small{display:none}.acts .short{font-size:0;gap:0}.acts .btn.short .ic{display:block!important}}
 /* The same thing is at the same height in every tile. What needs a person lies on the picture, so it moves nothing. */
 @container pan (min-width:760.1px) or (min-aspect-ratio:1001/1000){
-.over:not(.many) .tiles{grid-template-rows:auto minmax(0,1fr) repeat(3,auto)}.over:not(.many) .tile{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:subgrid;grid-row:span 5}
+.over:not(.many) .tiles{grid-template-rows:auto minmax(0,1fr) repeat(3,max-content)}.over:not(.many) .tile{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:subgrid;grid-row:span 5}
 .over:not(.many) .tile>*{grid-column:1}.over:not(.many) .tile>:is(.view2,.alarm){grid-row:2}.over:not(.many) .big{grid-row:3}.over:not(.many) .mid{grid-row:4}.over:not(.many) .tile>.acts{grid-row:5}.over:not(.many) .alarm{align-self:end;z-index:1;margin-left:62px;border-radius:0 0 2px 2px}}
 @container pan (max-width:1000px) and (min-width:760.1px){.over:not(.many) .alarm{margin-left:46px}}
 /* Upright: a row for each printer, the picture on the left */

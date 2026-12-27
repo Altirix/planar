@@ -10,7 +10,7 @@ import { parser } from '../modules/gcode/parse.js'
 import { box, text, toolchanger, visit } from './moonraker.js'
 import { SIZES, sizes } from './sizes.js'
 
-const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT ?? 'playwright')
+const { [process.env.BROWSER ?? 'chromium']: chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT ?? 'playwright')
 const HOME = new URL('..', import.meta.url).pathname, out = join(mkdtempSync(join(tmpdir(), 'planar-')), 'dist'), FILE = 'dock_brackets_x6_ABS_0.2mm_v12.gcode'
 let browser
 before(async () => { build(join(HOME, 'planar.json'), out); browser = await chromium.launch() })
@@ -104,8 +104,7 @@ test('a big file waits for a word, a lost one says so, and a pause after a layer
     m.gcode = { [FILE]: box(100) }
     await page.click('text=Try again')
     await page.waitForSelector('.facts h2')
-    await page.focus('.pick')
-    await page.keyboard.press('End')
+    await page.fill('.pick', '100')
     await page.click('text=After layer 100')
     await page.waitForTimeout(100)
     assert.equal(m.scripts().at(-1), 'SET_PAUSE_AT_LAYER ENABLE=1 LAYER=100')

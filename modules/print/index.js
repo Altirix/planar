@@ -119,11 +119,11 @@ export function main(el, planar) {
 
 // Pause, resume and cancel, next to the title on every page.
 export function actions(planar, el) {
-    const { h, button, ask } = planar.ui
+    const { h, button, ask } = planar.ui, job = planar.job()
     const pause = button('Pause', () => planar.call('printer.print.pause'), { icon: 'pause', kind: 'primary' })
     const resume = button('Resume', () => planar.call('printer.print.resume'), { icon: 'play', kind: 'primary' })
     const cancel = button('Cancel', async () => {
-        const p = planar.status.print_stats ?? {}, part = planar.status.virtual_sdcard?.progress
+        const p = planar.status.print_stats ?? {}, part = job.progress()
         const text = `${p.filename?.replace(/\.gcode$/i, '')}${part ? `, ${Math.floor(part * 100)} % done` : ''}. It can't be continued afterwards.`
         if (await ask(`Cancel the print on ${planar.printer}?`, { text, ok: 'Cancel the print', danger: true })) await planar.call('printer.print.cancel')
     }, { icon: 'x', name: 'Cancel the print' })
@@ -139,7 +139,7 @@ export function actions(planar, el) {
     // The files have a button of their own.
     const there = () => location.hash.endsWith('/files.all')
     addEventListener('hashchange', () => { print.hidden = there() }, { signal: planar.signal })
-    planar.watch({ print_stats: ['state', 'filename'], virtual_sdcard: ['progress'] }, ({ print_stats: p }) => {
+    planar.watch({ print_stats: ['state', 'filename'], virtual_sdcard: ['progress', 'file_position'] }, ({ print_stats: p }) => {
         if (!p) return
         const show = p.state === 'printing' ? [pause, cancel] : p.state === 'paused' ? [resume, cancel] : p.filename ? [again, print] : [print]
         const key = p.state + !!p.filename

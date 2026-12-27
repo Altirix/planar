@@ -9,7 +9,7 @@ import { build } from '../build.js'
 import { keeps, text, toolchanger, visit as open } from './moonraker.js'
 import { SIZES, sizes } from './sizes.js'
 
-const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT ?? 'playwright')
+const { [process.env.BROWSER ?? 'chromium']: chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT ?? 'playwright')
 const HOME = new URL('..', import.meta.url).pathname, out = join(mkdtempSync(join(tmpdir(), 'planar-')), 'dist')
 const camera = readFileSync(join(HOME, 'tests/cam.jpg'))
 let browser

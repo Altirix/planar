@@ -116,9 +116,12 @@ export async function visit(browser, out, m, { hash = '', width = 1440, height =
     const ctx = context ?? await browser.newContext({ viewport: { width, height }, colorScheme: scheme, deviceScaleFactor: 1 }), page = await ctx.newPage()
     page.fetched = []
     page.errors = []
-    page.on('pageerror', (e) => page.errors.push(e.message))
+    // WebKit reports two things that change nothing: a panel that draws when its size changes, and a module of the print
+    // page that was fetched early while another page is open.
+    const harmless = /^ResizeObserver loop|preloaded using link preload/
+    page.on('pageerror', (e) => harmless.test(e.message) || page.errors.push(e.message))
     page.logs = []
-    page.on('console', (e) => ['error', 'warning'].includes(e.type()) && !/Failed to load/.test(e.text()) && page.logs.push(e.text()))
+    page.on('console', (e) => ['error', 'warning'].includes(e.type()) && !/Failed to load/.test(e.text()) && !harmless.test(e.text()) && page.logs.push(e.text()))
     if (init) await page.addInitScript(init)
     await page.routeWebSocket('ws://one.test/websocket', m.connect)
     // More printers: { two, three, ... }, each at its own address.

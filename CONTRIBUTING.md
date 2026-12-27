@@ -9,6 +9,7 @@ npm ci                                      # once. These are tools for developm
 npx playwright install --only-shell chromium
 npm run check                               # what is quick, a few seconds: run it while you work
 npm run test:browser                        # the built page in Chromium, about 90 seconds
+BROWSER=firefox npm run test:browser        # or webkit, the engine of Safari. Install it first, as above
 npm run mutation                            # about 3 minutes
 ```
 
@@ -18,7 +19,7 @@ npm run mutation                            # about 3 minutes
 | Types | `npm run typecheck` | `core/` or `build.js` uses something in a way that can't work. Plain JavaScript, types only in comments |
 | Dead code | `npm run knip` | A file, an export or a package is not used |
 | Unit tests | `npm run test:unit` | A test fails, or less than 95% of the lines or 90% of the branches of the logic ran |
-| Browser tests | `npm run test:browser` | A page breaks, logs an error, or does not fit one of the window sizes |
+| Browser tests | `npm run test:browser` | A page breaks, logs an error, or does not fit one of the window sizes. CI runs them in Chromium, Firefox and WebKit |
 | Mutation | `npm run mutation` | The unit tests notice less than 80% of small breaks. `reports/mutation/mutation.html` shows the others |
 | Package | `nix flake check -L` | The package does not build, or the NixOS module's nginx serves it wrong |
 | Audit | see `.github/workflows/ci.yml` | A workflow is unsafe, or a secret is in the history |
