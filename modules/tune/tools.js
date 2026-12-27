@@ -1,4 +1,6 @@
 // Where the nozzle of each tool is, against tool 0.
+import { homed } from './run.js'
+
 const mm = (v) => (v < -0.0005 ? '−' : '') + Math.abs(v).toFixed(3).replace(/^0/, '')
 const AXES = ['x', 'y', 'z']
 
@@ -8,8 +10,17 @@ export async function show(el, planar) {
     if (planar.signal.aborted) return
     let on = 1, key = ''
     const pic = svg('svg', { class: 'aim', viewBox: '-110 -110 220 220', role: 'img', 'aria-label': 'Where each nozzle is, from above' }), far = h('b'), rows = h('.list')
-    const auto = ['CALIBRATE_TOOL_OFFSETS', 'CALIBRATE_ALL_Z_OFFSETS', 'TOOL_CALIBRATE_ALL'].find((c) => c in all)
-    el.append(h('.two', h('.acts.bar', auto && button('Measure tools', () => planar.run(auto), { icon: 'nozzle', kind: 'primary', idle: true }), button('Change…', change, { icon: 'edit', idle: true })),
+    // The command alone says nothing: without a nozzle sensor in the config it stops halfway, with a tool picked up.
+    const auto = planar.has('tools_calibrate') && ['CALIBRATE_ALL_OFFSETS', 'CALIBRATE_TOOL_OFFSETS', 'TOOL_CALIBRATE_ALL', 'CALIBRATE_ALL_Z_OFFSETS'].find((c) => c in all)
+    const level = [['quad_gantry_level', 'QUAD_GANTRY_LEVEL'], ['z_tilt', 'Z_TILT_ADJUST']]
+    const measure = async () => {
+        if (!await ask('Measure all tools?', { text: 'Each tool is picked up, heated, and touches the nozzle sensor. The nozzles have to be clean, and the sensor in its place.', ok: 'Measure', icon: 'nozzle' })) return
+        // It neither homes nor levels itself.
+        const first = level.filter(([o]) => planar.has(o) && !planar.status[o]?.applied).map(([, c]) => c)
+        await homed(planar, [...first, auto].join('\n'))
+    }
+    const save = button('Save', async () => { if (await planar.save('')) toast('Saved') }, { icon: 'save', kind: 'primary', name: 'Save the measured offsets' })
+    el.append(h('.two', h('.acts.bar', auto && button('Measure tools', measure, { icon: 'nozzle', kind: 'primary', idle: true }), save, button('Change…', change, { icon: 'edit', idle: true })),
         h('.both1', h('.equip.graph.center', pic)), h('.side', h('.card.in.head', h('.huge', far, h('span.muted', 'mm, the furthest'))), h('.card', h('.ph', h('h2', 'Offsets'), h('span.muted', 'x, y, z')), rows))))
     const tools = () => Object.keys(planar.status).filter((o) => /^tool /.test(o)).map((o) => ({ n: planar.status[o].tool_number, at: AXES.map((a) => planar.status[o][`gcode_${a}_offset`] ?? 0) })).filter((t) => t.n >= 0).sort((a, b) => a.n - b.n)
     async function change() {
@@ -20,6 +31,7 @@ export async function show(el, planar) {
         const now = AXES.filter((a, i) => +v[a] !== t.at[i])
         if (now.length && await planar.save(now.flatMap((a) => [`SET_TOOL_PARAMETER T=${t.n} PARAMETER=gcode_${a}_offset VALUE=${+v[a]}`, `SAVE_TOOL_PARAMETER T=${t.n} PARAMETER=gcode_${a}_offset`]).join('\n'))) toast('Saved')
     }
+    planar.watch({ configfile: ['save_config_pending_items'], quad_gantry_level: ['applied'], z_tilt: ['applied'] }, (s) => { save.hidden = !Object.keys(s.configfile?.save_config_pending_items ?? {}).some((k) => /^tool /.test(k)) })
     planar.watch({ 'tool *': ['tool_number', 'gcode_x_offset', 'gcode_y_offset', 'gcode_z_offset'] }, () => draw())
     function draw() {
         const l = tools(), k = JSON.stringify([l, on])
