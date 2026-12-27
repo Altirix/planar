@@ -71,15 +71,18 @@ export async function startDialog(planar, path, meta) {
             const tool = tools ? n.tool : 0, has = planar.holds(tool), id = has.spool ?? active, sp = id && planar.has('spoolman') ? await spool(id) : null
             const sensor = tools ? s[`filament_switch_sensor filament_T${n.tool}`] : Object.entries(s).find(([k]) => k.startsWith('filament_switch_sensor '))?.[1]
             const empty = sensor?.enabled && sensor.filament_detected === false, material = has.material || sp?.filament?.material || '', left = sp?.remaining_weight
+            const color = has.color ?? (sp?.filament?.color_hex ? '#' + sp.filament.color_hex : null)
             const why = empty ? 'empty' : material && n.type && material.toUpperCase() !== n.type.toUpperCase() ? 'holds ' + material : left != null && n.grams > left ? `only ${Math.round(left)} g left` : ''
-            return { n, why, color: has.color ?? (sp?.filament?.color_hex ? '#' + sp.filament.color_hex : null), text: [material || (asks && 'not set'), left != null && Math.round(left) + ' g'].filter(Boolean).join(' '), known: tools || !!sp || !!sensor || !!has.material, tool }
+            // A slicer's colour is often left as it was, so this is said but does not change the button.
+            const other = !why && near(color, n.color) > 120 && !!color && !!n.color ? 'other colour' : ''
+            return { n, why, other, color, text: [material || (asks && 'not set'), left != null && Math.round(left) + ' g'].filter(Boolean).join(' '), known: tools || !!sp || !!sensor || !!has.material, tool }
         }))
         if (d.signal.aborted) return
         const key = JSON.stringify([list.map((l) => ({ ...l, e: l.e?.outerHTML, chosen: [...chosen] })), Object.keys(s.bed_mesh?.profiles ?? {})])
         if (key === drawn) return
         drawn = key
-        rows.replaceChildren(...list.map(({ n, why, color, text, known, e, tool }) => h('.map1', h('span', dot(n.color), n.type || 'Filament', n.grams ? h('small', Math.round(n.grams) + ' g') : ''), icon('play'),
-            e ?? slotOf(tool, known ? [why ? icon('warn') : dot(color), tools ? `Tool ${n.tool}` : 'Loaded', h('small', why || text)] : [h('small', 'not known')], why))))
+        rows.replaceChildren(...list.map(({ n, why, color, text, known, e, tool, other }) => h('.map1', h('span', dot(n.color), n.type || 'Filament', n.grams ? h('small', Math.round(n.grams) + ' g') : ''), icon('play'),
+            e ?? slotOf(tool, known ? [why ? icon('warn') : dot(color), tools ? `Tool ${n.tool}` : 'Loaded', h('small' + (other && '.warn'), why || other || text)] : [h('small', 'not known')], why))))
         print.lastChild.data = list.some((l) => l.why) ? 'Print anyway' : 'Print'
         const profiles = Object.keys(s.bed_mesh?.profiles ?? {}).filter((p) => /^[^\s"']+$/.test(p))
         if (planar.has('bed_mesh') && 'PRINT_OPTIONS' in commands) {

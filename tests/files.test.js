@@ -72,6 +72,18 @@ test('what is in a tool can be put right before the print', async () => {
     clean(page)
 })
 
+test('another colour is said, but it does not stand in the way', async () => {
+    const m = keeps(idle(), [{ material: 'PLA', color: '4b8df0' }, {}, {}, {}, {}, {}]), page = await files(m)
+    await page.click('[data-file="tool_dock.gcode"]')
+    await page.click('.pick >> text=Print…')
+    await text(page, '.maps', 'other colour')
+    assert.equal(await page.locator('.dlg footer .primary').textContent(), 'Print')
+    // Close enough is the same.
+    m.set({ tool_filament: { tools: [{ material: 'PLA', color: 'd84048', spool_id: null }] } })
+    await page.waitForFunction(() => !document.querySelector('.maps').textContent.includes('other colour'))
+    clean(page)
+})
+
 test('measure new asks for a mesh that is not there, as sliced takes back an earlier choice', async () => {
     for (const [pick, want] of [['', ['PRINT_OPTIONS MESH=measure_new']], ['?', ['PRINT_OPTIONS']]]) {
         const m = idle()

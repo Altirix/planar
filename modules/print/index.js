@@ -82,10 +82,9 @@ export function main(el, planar) {
             big.className = ''
             const part = job.progress(), time = job.remaining()
             if (big.firstChild?.data !== String(Math.floor(part * 100))) big.replaceChildren(String(Math.floor(part * 100)), h('small', '%'))
-            put(left, paused ? duration(p.print_duration) : duration(time))
-            put(end, paused ? 'Paused' : time == null ? '' : clock(Date.now() + time * 1000))
+            put(left, paused ? duration(p.print_duration) + ' printed' : time == null ? '' : duration(time) + ' left')
+            put(end, paused ? 'Paused' : time == null ? '' : 'done ' + clock(Date.now() + time * 1000))
             end.className = paused ? 'warn' : ''
-            clockLine.title = paused ? 'Printed for' : 'Time left, and when it is done'
             const m = s.motion_report ?? {}, flow = Math.max(0, (m.live_extruder_velocity ?? 0) * 2.405)
             g.layer.set(now / total, now ?? '–', total ? '/ ' + total : '')
             g.speed.set(m.live_velocity / (s.toolhead?.max_velocity || 300), Math.round(m.live_velocity ?? 0), 'mm/s')
@@ -123,7 +122,7 @@ export function actions(planar, el) {
     const { h, button, ask } = planar.ui
     const pause = button('Pause', () => planar.call('printer.print.pause'), { icon: 'pause', kind: 'primary' })
     const resume = button('Resume', () => planar.call('printer.print.resume'), { icon: 'play', kind: 'primary' })
-    const cancel = button('', async () => {
+    const cancel = button('Cancel', async () => {
         const p = planar.status.print_stats ?? {}, part = planar.status.virtual_sdcard?.progress
         const text = `${p.filename?.replace(/\.gcode$/i, '')}${part ? `, ${Math.floor(part * 100)} % done` : ''}. It can't be continued afterwards.`
         if (await ask(`Cancel the print on ${planar.printer}?`, { text, ok: 'Cancel the print', danger: true })) await planar.call('printer.print.cancel')
@@ -131,7 +130,7 @@ export function actions(planar, el) {
     const again = button('Again', async () => {
         const file = planar.status.print_stats.filename
         if (await ask('Print it again?', { text: `${file.replace(/\.gcode$/i, '')}. Is the bed empty?`, ok: 'Print', icon: 'play' })) await planar.call('printer.print.start', { filename: file })
-    }, { icon: 'past', name: 'Print the last file again' })
+    }, { icon: 'again', name: 'Print the last file again' })
     const print = button('Print…', () => planar.go('files.all'), { icon: 'add', kind: 'primary' })
     // Others put their buttons here too.
     const mine = h('span', { style: 'display:contents' })

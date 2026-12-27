@@ -77,7 +77,7 @@ export function all(el, planar) {
         const d = dialog(plain(f.filename), h('.menu', [
             ...more,
             ['Preheat for it', 'heat', () => preheat(f), true], ['Rename or move', 'edit', () => rename(f.filename)], ['Copy', 'copy', () => copy(f.filename)],
-            ['Read it again', 'past', () => call('server.files.metascan', { filename: full(f.filename) }).then(load)], ['Delete', 'bin', () => remove([f.filename])],
+            ['Read it again', 'again', () => call('server.files.metascan', { filename: full(f.filename) }).then(load)], ['Delete', 'bin', () => remove([f.filename])],
         ].map(([t, i, fn, idle]) => button(t, () => { d.close(); return Promise.resolve(fn()).catch(fail) }, { icon: i, idle })),
         h('a.btn', { href: planar.file(full(f.filename)), download: f.filename }, icon('load'), 'Download')), [], { width: 420 })
     }
