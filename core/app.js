@@ -21,7 +21,8 @@ let badges = new Map() // page: { n, why }
 const kind = () => (innerWidth <= 760 || innerHeight <= 520 || (innerWidth <= 1100 && innerHeight > innerWidth) ? 'phone' : innerWidth <= 1300 ? 'narrow' : 'wide')
 // While nothing prints, or in a pause, the grid is another one: moving matters then, and the height of the nozzle does not.
 const free = () => !(link.status.print_stats ? link.running : store.get('runs.' + printer.name))
-const place = () => { const k = kind(); return k === 'phone' || !free() ? k : k + '-free' }
+// A printer with a layout of its own in git keeps that one, unless it also has one for when it is free.
+const place = () => { const k = kind(), f = k + '-free'; return free() && (printer.layouts?.[k] ? printer.layouts : config.layouts)?.[f] ? f : k }
 const sizes = (k) => (id) => grid.sizesFor(modules.panel(id)?.sizes ?? [], k)
 const known = (id) => { const p = modules.panel(id); return !!p && modules.usable(p.id) }
 
@@ -168,7 +169,7 @@ function menu() {
 // ---- Layouts: from git, own changes in Moonraker's database, and a copy here so that the first paint need not wait
 
 const layoutKey = () => 'layouts.' + printer.name
-const fromGit = (k) => printer.layouts?.[k] ?? config.layouts?.[k] ?? (k.endsWith('-free') ? layout(k.slice(0, -5)) : [])
+const fromGit = (k) => printer.layouts?.[k] ?? config.layouts?.[k] ?? []
 function layout(k) {
     const l = store.get(layoutKey())?.[k] ?? fromGit(k)
     return k === 'phone' ? (Array.isArray(l) ? l : []).filter(known) : grid.clean(l, known, sizes(k))
