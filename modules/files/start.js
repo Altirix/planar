@@ -7,7 +7,7 @@ const near = (a, b) => { if (!a || !b) return 200; const v = (c) => [1, 3, 5].ma
 const plain = (n) => n.replace(/^.*\//, '').replace(/\.gcode$/i, '')
 
 export async function startDialog(planar, path, meta) {
-    const { h, icon, button, duration, clock, filaments, tabs } = planar.ui, { call } = planar
+    const { h, icon, button, duration, clock, filaments } = planar.ui, { call } = planar
     const [m, commands] = await Promise.all([meta ?? call('server.files.metadata', { filename: path }).catch(() => ({})), planar.commands().catch(() => ({}))])
     if (planar.signal.aborted) return
     const src = planar.thumbnail(path, m, 250), needs = filaments(m), grams = m.filament_weight_total ?? m.filament_weights?.reduce((a, b) => a + b, 0)

@@ -7,7 +7,7 @@ const AREA = Math.PI * (1.75 / 2) ** 2
 export function parser() {
     let size = 1 << 16, n = 0
     // Where a move ends, how fast (mm/s), how much filament (0.25 mm³/s), what for, with which tool, and which byte of the file.
-    let P = { x: new Float32Array(size), y: new Float32Array(size), speed: new Uint16Array(size), flow: new Uint8Array(size), kind: new Uint8Array(size), tool: new Uint8Array(size), byte: new Uint32Array(size) }
+    const P = { x: new Float32Array(size), y: new Float32Array(size), speed: new Uint16Array(size), flow: new Uint8Array(size), kind: new Uint8Array(size), tool: new Uint8Array(size), byte: new Uint32Array(size) }
     const layers = [] // { z, from, to, mm, tools }
     let x = 0, y = 0, z = 0, e = 0, f = 1500, relative = false, relativeE = false, kind = OTHER, tool = 0, marked = false, open = false, layer = null, at = 0, rest = new Uint8Array(0), box = [Infinity, Infinity, -Infinity, -Infinity]
 

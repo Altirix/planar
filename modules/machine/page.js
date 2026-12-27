@@ -30,7 +30,7 @@ export function show(el, planar) {
 
     // ---- Boards: how busy, how warm, which firmware
     const boards = h('.list'), rows = new Map()
-    let warmth = {} // board: its thermometer
+    const warmth = {} // board: its thermometer
     const board = (o) => names[o.slice(4)] ?? (o === 'mcu' ? 'Main board' : /^mcu e(bb)?t?_?(\d)$/i.test(o) ? `Tool ${o.at(-1)}` : title(o))
     const row = (o) => { const i = h('i'), load = h('span.r'), t = h('span.r'), v = h('span.r.muted.ell.v'), bad = h('span.warn'); return { e: h('.rw.boards', icon('chip'), h('b.ell', board(o), ' ', bad), h('.bar1', i), load, t, v), i, load, t, v, bad } }
     // ---- Motors
