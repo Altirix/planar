@@ -1,0 +1,6 @@
+{
+  "name": "Continue a print", "api": 1, "icon": "play", "style": "style.css",
+  "needs": { "all": ["print_progress"] },
+  "fills": { "header": "offer" },
+  "settings": { "standby": 150 }
+}

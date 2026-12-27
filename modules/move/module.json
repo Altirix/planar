@@ -1,0 +1,5 @@
+{
+  "name": "Move", "api": 1, "icon": "move", "style": "style.css",
+  "panels": { "main": { "sizes": [[3, 5], [3, 6], [6, 5]] } },
+  "settings": { "steps": [0.1, 1, 10, 50], "speed": 100 }
+}

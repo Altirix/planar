@@ -1,0 +1,6 @@
+{
+  "name": "Tune", "api": 1, "icon": "wave", "style": "style.css",
+  "pages": { "all": { "name": "Tune" } },
+  "slots": { "tune": "Another tab on the Tune page. Returns a list of { id, name, show(el, planar) }. show may return a function that ends it" },
+  "settings": { "materials": ["pla", "petg", "abs", "asa", "tpu"], "heat": { "extruder": 220, "heater_bed": 60 } }
+}

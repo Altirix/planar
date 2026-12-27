@@ -1,0 +1,44 @@
+.over{height:100%;display:grid;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr);gap:12px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:38px}.tally{display:flex;gap:22px;color:var(--muted)}.tally span{display:flex;gap:8px;align-items:center;white-space:nowrap}.tally b{color:var(--text)}
+.tiles{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));grid-auto-rows:minmax(0,1fr);min-height:0;overflow:hidden}
+.tile{display:flex;flex-direction:column;gap:12px;padding:12px 16px 16px;min-width:0;min-height:0;border-left:1px solid var(--equip-line);margin-left:-1px;color:var(--on-equip)}
+.name{display:flex;align-items:center;justify-content:space-between;gap:12px;color:inherit;text-decoration:none;min-height:24px}.name:hover b{text-decoration:underline}.file{min-width:0;overflow:hidden;color:var(--muted);font-size:13px}.file b{font-weight:400}.name>b{flex:0 0 auto;max-width:70%}
+.view2{flex:1 1 0;min-height:0;display:grid;grid-template:minmax(0,1fr)/auto minmax(0,1fr);gap:10px}.layers{width:52px;height:100%}.layers.none{background:repeating-linear-gradient(#22241e 0 3px,transparent 3px 5px)}
+.pic{grid-column:2;position:relative;overflow:hidden;border-radius:2px;background:#131411;display:grid;place-items:center;color:#44473d;min-height:0}.pic img{width:100%;height:100%;object-fit:contain;min-height:0}.pic>.ic{width:32px;height:32px}
+.big{display:flex;align-items:baseline;justify-content:space-between;white-space:nowrap;line-height:36px}.big>b{font-size:34px;letter-spacing:-.03em}.big>b small{font-size:19px}.when span{font-size:20px}.when small{margin-right:8px;font-size:13px}
+[data-state=free] .big>b{color:var(--ok)}[data-state=down] .big>b{color:var(--danger)}[data-state=wait] .big>b{color:var(--muted)}[data-state=paused] .when span{color:var(--warn)}
+.alarm{display:flex;align-items:center;gap:10px;min-height:34px;padding:4px 12px;border-radius:4px;background:#3a2a17;color:#f2a45c}
+.mid{display:grid;gap:10px;align-content:start;min-height:112px}
+.tools{display:flex;justify-content:space-between}.spool{display:grid;justify-items:center;font-size:12px;line-height:16px;color:var(--muted)}.spool svg{width:34px;height:40px}.spool.on{color:var(--on-equip);font-weight:700}.ring{fill:none;stroke-width:7}.spool text{fill:var(--on-equip);font-size:13px;font-weight:700}.tip{fill:none}.on .tip{fill:var(--on-equip)}
+.heats{display:grid;gap:6px}.heat{display:grid;grid-template-columns:18px minmax(0,1fr) 40px;gap:10px;align-items:center;color:var(--muted)}.heat b{text-align:right;color:var(--on-equip)}
+.hb{position:relative;height:8px;background:#2a2c26}.hb i{position:absolute;inset:0 auto 0 0;background:color-mix(in oklab,#64748b,#ff7038 var(--h))}.hb u{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--on-equip)}
+.tile .acts{flex-wrap:nowrap;min-height:38px}.tile .acts .btn:not(.sq,.halt){flex:1;min-width:0}.halt{margin-left:auto}.acts .btn+.halt{margin-left:8px}
+.day{padding:10px 16px 8px}.lane{display:grid;grid-template-columns:100px minmax(0,1fr);gap:12px;align-items:center;min-height:32px}
+.track{position:relative;height:28px;border-bottom:1px solid var(--border)}.track i{position:absolute;font-style:normal}
+.block{height:22px;bottom:3px;background:var(--c);color:#131411;font-size:12px;line-height:22px;padding:0 6px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;border-radius:2px;box-shadow:inset 0 0 0 1px #0000002e}
+.todo{background:color-mix(in srgb,var(--c) 30%,var(--surface))}.waits{background:none;border:1px dashed var(--c);line-height:20px;color:var(--text)}.bad.block{background:repeating-linear-gradient(135deg,var(--c) 0 4px,transparent 4px 8px);color:transparent}
+.now{width:2px;top:-4px;bottom:-4px;background:var(--text)}.lane:last-child{min-height:20px}.hours{position:relative;height:18px;font-size:12px;color:var(--muted)}.hours>*{position:absolute;transform:translateX(-50%)}.hours b{color:var(--text)}
+.many .mid,.many .tools{display:none}.many .tile{border-top:1px solid var(--equip-line);margin-top:-1px;gap:8px;padding:10px 12px 12px}
+@container pan (max-width:1000px){.tile{padding:10px 12px 12px}.layers{width:36px}.when small{display:none}.halt:not(.sq){padding:0 9px}.spool svg{width:26px;height:32px}.acts .btn:not(.sq,.halt) .ic{display:none}.many .halt{font-size:0;gap:0}}
+@container pan (max-height:700px){.tile{gap:8px}.mid{min-height:0}.tools{display:none}.lane{min-height:26px}.track{height:24px}.block{height:18px;line-height:18px}.waits{line-height:16px}}
+@container pan (max-height:560px){.day{display:none}.over{grid-template-rows:auto minmax(0,1fr)}}
+@container pan (max-height:420px){.mid{display:none}.over{gap:6px}header{min-height:28px}}
+@container pan (max-width:760px){.acts .short{font-size:0;gap:0}.acts .btn.short .ic{display:block!important}}
+/* The same thing is at the same height in every tile. What needs a person lies on the picture, so it moves nothing. */
+@container pan (min-width:760.1px) or (min-aspect-ratio:1001/1000){
+.over:not(.many) .tiles{grid-template-rows:auto minmax(0,1fr) repeat(3,auto)}.over:not(.many) .tile{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:subgrid;grid-row:span 5}
+.over:not(.many) .tile>*{grid-column:1}.over:not(.many) .tile>:is(.view2,.alarm){grid-row:2}.over:not(.many) .big{grid-row:3}.over:not(.many) .mid{grid-row:4}.over:not(.many) .tile>.acts{grid-row:5}.over:not(.many) .alarm{align-self:end;z-index:1;margin-left:62px;border-radius:0 0 2px 2px}}
+@container pan (max-width:1000px) and (min-width:760.1px){.over:not(.many) .alarm{margin-left:46px}}
+/* Upright: a row for each printer, the picture on the left */
+@container pan (max-width:760px) and (max-aspect-ratio:1/1){
+.over{gap:8px}header h1{font-size:17px}.tally{gap:12px;font-size:13px}.tally .ic{width:15px}
+.tiles{grid-template-columns:minmax(0,1fr);grid-auto-rows:minmax(148px,1fr);overflow-y:auto;scrollbar-width:none}
+.tile{display:grid;grid-template:auto auto minmax(0,1fr) auto/minmax(0,38%) minmax(0,1fr);gap:4px 12px;border:0;border-top:1px solid var(--equip-line);margin:0;padding:8px 12px 10px}.tile:first-child{border:0}
+.name{grid-column:1/-1}.view2{grid-row:2/5}.layers{width:22px}.view2{gap:6px}.big{grid-column:2}.big>b{font-size:26px}.big{line-height:28px}.when span{font-size:16px}.alarm{grid-column:2;grid-row:3;align-self:center;padding:2px 8px;gap:6px}.tile .acts{grid-column:2;grid-row:4}.acts .btn{padding:0 8px}
+.mid{grid-column:2;grid-row:3;min-height:0;align-content:center;overflow:hidden}.tools,.heat:nth-child(n+3){display:none}.alarm:not([hidden])~.mid{display:none}.heat{font-size:13px;line-height:16px}
+.lane{grid-template-columns:70px minmax(0,1fr);gap:8px;font-size:12px}.day{padding:6px 12px}}
+@container pan (max-width:760px) and (max-aspect-ratio:1/1) and (max-height:620px){.day{display:none}.over{grid-template-rows:auto minmax(0,1fr)}.mid{display:none}.tiles{grid-auto-rows:minmax(142px,1fr)}}
+.many .tiles{overflow-y:auto;scrollbar-width:none;grid-auto-rows:minmax(186px,1fr)}
+@container pan (max-height:1000px){.many .day{display:none}.over.many{grid-template-rows:auto minmax(0,1fr)}}
+@container pan (max-width:350px){.halt{font-size:0;gap:0}.acts .short{min-width:40px}}
+@container pan (max-width:760px) and (min-aspect-ratio:1/1){.many .file{display:none}}

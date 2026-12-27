@@ -1,0 +1,9 @@
+dist/
+node_modules/
+reports/
+.stryker-tmp/
+result
+result-*
+__pycache__/
+design/project/*
+!design/project/canvas.json

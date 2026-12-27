@@ -1,0 +1,3 @@
+.ph .btn{width:28px!important;flex:0 0 28px;min-height:28px;padding:0;font-size:0;gap:0}.ph{gap:6px}.ph h2{white-space:nowrap}.ph>b{padding-left:4px}.even .btn{padding:0;min-height:32px}
+@container pan (max-height:112px){.ph{padding-top:2px;padding-bottom:0}.in{padding-top:4px;padding-bottom:4px}.even .btn,.ph .btn{min-height:28px}}
+@container pan (max-width:260px){.ph .btn:first-of-type{display:none}.ph h2{font-size:13px}}

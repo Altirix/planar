@@ -1,0 +1,7 @@
+.movep{display:grid;grid-template-rows:auto minmax(0,1fr)}.movep .in{display:grid;grid-template-rows:minmax(0,1fr) auto;gap:8px;min-height:0}
+.pad{display:grid;grid-template:". yp . zp" minmax(0,1fr) "xm h xp hz" minmax(0,1fr) ". ym . zm" minmax(0,1fr)/minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);gap:6px;min-height:0;max-height:210px}
+.pad .btn{width:auto;min-height:0;padding:0;gap:4px}
+.pos{border:0;background:none;min-height:28px;padding:0 0 0 8px;color:var(--muted);cursor:pointer;font-weight:700}.pos:hover{color:var(--text);text-decoration:underline;text-underline-offset:3px}.pos.warn{color:var(--warn)}
+.even .btn{padding:0}.axes{display:grid;gap:8px}.axis{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:10px;align-items:center}
+@container pan (max-height:250px){.movep .in{padding:4px 12px 8px}.movep .even .btn{min-height:30px}}
+@container pan (max-height:200px){.movep{grid-template-rows:minmax(0,1fr)}.movep>.ph{display:none}.movep .in{padding:6px 10px 8px;gap:5px}.movep .even .btn{min-height:28px}.pad{gap:4px}}

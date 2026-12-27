@@ -1,0 +1,5 @@
+{
+  "name": "Fans and light", "api": 1, "icon": "fan", "style": "style.css",
+  "panels": { "main": { "short": "Fans", "sizes": [[3, 2], [3, 3], [6, 2]] } },
+  "settings": { "first": [], "hidden": [], "names": {}, "colors": ["#ffffff", "#ffd9a0", "#e5484d", "#f0b429", "#3fb865", "#4b8df0"] }
+}

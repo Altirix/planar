@@ -1,0 +1,6 @@
+{
+  "name": "G-code", "api": 1, "icon": "layers", "style": "style.css",
+  "pages": { "all": { "name": "G-code" } },
+  "fills": { "view": "tab", "file": "menu" },
+  "settings": { "ask": 40 }
+}

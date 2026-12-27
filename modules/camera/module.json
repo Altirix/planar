@@ -1,0 +1,1 @@
+{ "name": "Camera", "api": 1, "icon": "cam", "style": "style.css", "fills": { "view": "views" } }

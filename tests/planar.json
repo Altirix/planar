@@ -1,0 +1,9 @@
+{
+  "modules": ["./modules/heat", "./modules/crash", "./modules/units", "./modules/filler"],
+  "printers": [{ "name": "one", "url": "/" }, { "name": "two", "url": "http://two.test" }],
+  "settings": { "heat": { "digits": 2 } },
+  "layouts": {
+    "wide": [{ "id": "heat.main", "x": 1, "y": 1, "w": 9, "h": 4 }, { "id": "crash.start", "x": 10, "y": 1, "w": 3, "h": 4 }, { "id": "crash.late", "x": 10, "y": 5, "w": 3, "h": 4 }, { "id": "units.main", "x": 1, "y": 5, "w": 6, "h": 4 }],
+    "phone": ["heat.main", "units.main", "crash.late"]
+  }
+}

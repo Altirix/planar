@@ -1,0 +1,5 @@
+{
+  "name": "Overview", "api": 1, "icon": "box", "style": "style.css",
+  "pages": { "all": { "name": "Overview", "short": "All", "fleet": true } },
+  "slots": { "view": "The camera of a printer, see the module print" }
+}

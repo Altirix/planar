@@ -1,0 +1,1 @@
+{ "name": "Heat", "api": 1, "style": "style.css", "panels": { "main": { "sizes": [[3, 4], [6, 4], [9, 4]] } }, "slots": { "extra": "A line under the temperatures" }, "settings": { "digits": 1 } }

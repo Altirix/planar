@@ -1,0 +1,9 @@
+{
+  "name": "Heat", "api": 1, "icon": "heat", "style": "style.css",
+  "panels": { "main": { "sizes": [[3, 4], [6, 4], [9, 4], [12, 4]] } },
+  "settings": { "presets": [
+    { "name": "PLA", "temperatures": { "extruder": 210, "heater_bed": 60 } },
+    { "name": "PETG", "temperatures": { "extruder": 240, "heater_bed": 80 } },
+    { "name": "ABS", "temperatures": { "extruder": 245, "heater_bed": 100 } }
+  ] }
+}
