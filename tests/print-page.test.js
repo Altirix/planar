@@ -85,7 +85,7 @@ test('a free printer says so, and a print that failed says why', async () => {
 test('a free printer has the panel to move and the newest files, a print brings back the other layout', async () => {
     const m = idle(), page = await visit(m), panels = () => page.$$eval('[data-panel]', (l) => l.map((e) => e.dataset.panel.split('.')[0]).sort().join())
     await text(page, '.recent', 'tool_dock')
-    assert.equal(await panels(), 'fans,heat,height,macros,move,print')
+    assert.equal(await panels(), 'fans,filament,heat,height,macros,move,print')
     assert.deepEqual(await page.locator('.recent .fname').allTextContents(), ['dock_brackets_x6', 'tool_dock', 'skirt_panels', 'a_long_name_that_says_much_about_the_part_and_ends_in_v12'])
     await page.click('.recent >> text=tool_dock')
     await text(page, '.dlg h2', 'tool_dock')
@@ -101,6 +101,26 @@ test('a free printer has the panel to move and the newest files, a print brings 
     assert.equal(await page.getByLabel('Left', { exact: true }).isDisabled(), false)
     assert.equal(await page.getByLabel('Home all').isDisabled(), true)
     assert.equal(await page.evaluate(() => document.querySelector('[data-panel="heat.main"]').firstChild.mark), 1, 'panels are not started again')
+    clean(page)
+})
+
+test('filament is fed and pulled with the nozzle in use, if it is warm', async () => {
+    const m = idle()
+    m.objects.configfile.settings.extruder2 = { ...m.objects.configfile.settings.extruder2, max_extrude_only_distance: 60 }
+    m.objects.extruder2.can_extrude = true
+    m.objects.extruder.can_extrude = false
+    const page = await visit(m), feed = page.locator('.m-filament >> text=Feed'), wrap = (g) => `SAVE_GCODE_STATE NAME=_planar_feed\nM83\n${g}\nRESTORE_GCODE_STATE NAME=_planar_feed`
+    await text(page, '.m-filament h2', 'tool 2')
+    await feed.click()
+    await said(page, m, wrap('G1 E10 F300'))
+    await page.getByLabel('Length', { exact: true }).selectOption('100')
+    await page.click('.m-filament >> text=Pull')
+    await said(page, m, wrap('G1 E-60 F300\nG1 E-40 F300'))
+    m.set({ toolhead: { extruder: 'extruder' }, toolchanger: { tool_number: 0 } })
+    await text(page, '.m-filament h2', 'tool 0')
+    assert.match(await page.locator('.m-filament button').first().getAttribute('title'), /too cold/)
+    m.set({ toolhead: { extruder: 'extruder2' }, toolchanger: { tool_number: 2 }, print_stats: { state: 'paused', filename: 'a.gcode' } })
+    await page.waitForFunction(() => !document.querySelector('.m-filament button').disabled)
     clean(page)
 })
 

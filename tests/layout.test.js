@@ -57,7 +57,7 @@ test('the layout of a free printer is its own', async () => {
     const m = toolchanger({ printing: false }), page = await start(m)
     await edit(page)
     await text(page, '#editbar h1', 'not printing')
-    await page.click('[aria-label="Take Nozzle height off the page"]')
+    await page.click('[aria-label="Take Filament off the page"]')
     await settle(page)
     assert.deepEqual(Object.keys(m.db), ['wide-free'])
     // A print that starts meanwhile ends the editing.
@@ -139,7 +139,7 @@ test('on a phone: which panels, and in which order', async () => {
     await page.click('[aria-label="Macros earlier"]')
     await page.click('.dlg footer .primary')
     await settle(page)
-    assert.deepEqual(await page.locator('#tabs .tabs button').allTextContents(), ['Macros', 'Heat', 'Height', 'Fans', 'Console'])
+    assert.deepEqual(await page.locator('#tabs .tabs button').allTextContents(), ['Macros', 'Heat', 'Filament', 'Height', 'Fans', 'Console'])
     assert.deepEqual(m.db.phone.slice(0, 3), ['print.main', 'macros.main', 'heat.main'])
     clean(page)
 })

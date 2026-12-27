@@ -1,0 +1,6 @@
+{
+  "name": "Filament", "api": 1, "icon": "spool", "style": "style.css",
+  "needs": { "all": ["extruder"] },
+  "panels": { "main": { "sizes": [[3, 2], [3, 3], [6, 2]] } },
+  "settings": { "lengths": [5, 10, 25, 50, 100], "speed": 5 }
+}

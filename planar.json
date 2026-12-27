@@ -1,5 +1,5 @@
 {
-  "modules": ["print", "camera", "heat", "macros", "move", "fans", "height", "files", "gcode", "tune", "history", "console", "machine", "helpers", "overview", "continue", "lanes", "spools"],
+  "modules": ["print", "camera", "heat", "macros", "move", "fans", "height", "filament", "files", "gcode", "tune", "history", "console", "machine", "helpers", "overview", "continue", "lanes", "spools"],
   "layouts": {
     "wide": [
       { "id": "print.main", "x": 1, "y": 1, "w": 9, "h": 8 }, { "id": "heat.main", "x": 1, "y": 9, "w": 9, "h": 4 },
@@ -12,15 +12,17 @@
       { "id": "fans.main", "x": 9, "y": 6, "w": 4, "h": 2 }, { "id": "console.main", "x": 9, "y": 8, "w": 4, "h": 5 }
     ],
     "wide-free": [
-      { "id": "print.main", "x": 1, "y": 1, "w": 9, "h": 8 }, { "id": "heat.main", "x": 1, "y": 9, "w": 9, "h": 4 },
-      { "id": "move.main", "x": 10, "y": 1, "w": 3, "h": 5 }, { "id": "macros.main", "x": 10, "y": 6, "w": 3, "h": 3 },
-      { "id": "height.main", "x": 10, "y": 9, "w": 3, "h": 2 }, { "id": "fans.main", "x": 10, "y": 11, "w": 3, "h": 2 }
+      { "id": "print.main", "x": 1, "y": 1, "w": 9, "h": 8 }, { "id": "heat.main", "x": 1, "y": 9, "w": 6, "h": 4 },
+      { "id": "filament.main", "x": 7, "y": 9, "w": 3, "h": 2 }, { "id": "height.main", "x": 7, "y": 11, "w": 3, "h": 2 },
+      { "id": "move.main", "x": 10, "y": 1, "w": 3, "h": 5 }, { "id": "macros.main", "x": 10, "y": 6, "w": 3, "h": 4 },
+      { "id": "fans.main", "x": 10, "y": 10, "w": 3, "h": 3 }
     ],
     "narrow-free": [
-      { "id": "print.main", "x": 1, "y": 1, "w": 8, "h": 8 }, { "id": "heat.main", "x": 1, "y": 9, "w": 8, "h": 4 },
-      { "id": "move.main", "x": 9, "y": 1, "w": 4, "h": 5 }, { "id": "macros.main", "x": 9, "y": 6, "w": 4, "h": 3 },
-      { "id": "height.main", "x": 9, "y": 9, "w": 4, "h": 2 }, { "id": "fans.main", "x": 9, "y": 11, "w": 4, "h": 2 }
+      { "id": "print.main", "x": 1, "y": 1, "w": 8, "h": 6 }, { "id": "heat.main", "x": 1, "y": 7, "w": 8, "h": 4 },
+      { "id": "filament.main", "x": 1, "y": 11, "w": 4, "h": 2 }, { "id": "height.main", "x": 5, "y": 11, "w": 4, "h": 2 },
+      { "id": "move.main", "x": 9, "y": 1, "w": 4, "h": 5 }, { "id": "macros.main", "x": 9, "y": 6, "w": 4, "h": 4 },
+      { "id": "fans.main", "x": 9, "y": 10, "w": 4, "h": 3 }
     ],
-    "phone": ["print.main", "heat.main", "lanes.main", "macros.main", "move.main", "height.main", "fans.main", "console.main"]
+    "phone": ["print.main", "heat.main", "lanes.main", "macros.main", "move.main", "filament.main", "height.main", "fans.main", "console.main"]
   }
 }

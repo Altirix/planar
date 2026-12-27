@@ -28,7 +28,8 @@ Serve `index.html` with `no-cache`, and `assets/` as immutable: its folder is na
 }
 ```
 
-`wide-free` and `narrow-free` are the layouts while nothing prints, also in a pause. Without them it is `wide` and `narrow`.
+`wide-free` and `narrow-free` are the layouts while nothing prints, also in a pause. Without them it is `wide` and `narrow`,
+and a printer's own `wide` goes before the shared `wide-free`.
 `settings` and `layouts` can also stand in a printer, and win there. Other printers need `cors_domains` and
 `trusted_clients` in their Moonraker.
 
@@ -53,7 +54,7 @@ printer needs `*://<host>:4410` in `cors_domains`. `nix flake check` builds it a
 ## Filament units
 
 `modules/lanes` is off unless the printer has Happy Hare (`mmu`) or AFC. Its panel is in no start layout, so put
-`lanes.main` into the layouts of that printer, or add it on the page. `modules/lanes/model.js` turns both into one
+`lanes.main` into all layouts of that printer, or add it on the page. `modules/lanes/model.js` turns both into one
 picture, and is the place for a third kind. `modules/spools` picks a spool from Spoolman.
 
 ## After a crash

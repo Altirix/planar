@@ -1,0 +1,4 @@
+.len{min-height:30px;width:auto;margin-left:auto}.even .btn{min-height:32px}
+@container pan (max-height:112px){.ph{padding-top:2px;padding-bottom:0}.in{padding-top:4px;padding-bottom:4px}.even .btn,.len{min-height:28px}}
+@container pan (max-width:260px){.ph h2{font-size:13px}}
+@media (pointer:coarse){.even .btn{min-height:44px}}
