@@ -1,0 +1,22 @@
+# Weekly pull requests for the pinned actions and the dev tools, once a release is a week old. Planar itself has no
+# packages: nothing of these reaches a printer.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ['*']
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      dev:
+        patterns: ['*']

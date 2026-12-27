@@ -120,10 +120,10 @@ test('tools: an offset is changed and saved', async () => {
 
 test('nothing is measured during a print', async () => {
     const page = await tune(toolchanger(), 'Bed')
-    assert.ok(await page.locator('.btn', { hasText: 'Measure bed' }).isDisabled())
+    await page.waitForSelector('.btn:disabled >> text=Measure bed')
     await page.click('.tabs >> text=Shapers')
     await page.waitForSelector('.bar .primary')
-    assert.ok(await page.locator('.bar .primary').isDisabled())
+    await page.waitForSelector('.bar .primary:disabled')
 })
 
 for (const tab of ['Bed', 'Shapers', 'Belts', 'Speeds', 'Heaters', 'Tools']) test(`${tab}: nothing sticks out, is cut off or overlaps, at any size`, { timeout: 120000 }, async () => {

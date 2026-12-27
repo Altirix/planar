@@ -32,7 +32,7 @@ export function page(el, planar) {
         draw()
         variables = []
         if (!m) return one.replaceChildren(h('p.muted', 'Pick a macro to see what it does.'))
-        const values = {}, code = h('code', m), params = [...t.parameters(m)], calls = tree(m), own = Object.keys(t.section(m) ?? {}).filter((k) => k.startsWith('variable_'))
+        const values = {}, code = h('code', m), params = [...t.parameters(m)], calls = tree(m)
         const fields = params.map(([p, d]) => h('label.fld', h('span', title(p.toLowerCase())), h('input.field', { placeholder: d, autocomplete: 'off', oninput: (e) => { values[p] = e.target.value.trim(); planar.ui.put(code, t.line(m, values)) } })))
         const pinned = () => t.pins().includes(m), pin = button(pinned() ? 'Unpin' : 'Pin', () => {
             const pins = t.pins()
