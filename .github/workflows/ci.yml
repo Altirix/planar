@@ -41,10 +41,18 @@ jobs:
         if: ${{ !cancelled() }}
         run: npm run test:unit
 
-  # The built page in Chromium, against a made-up Moonraker: each page, many window sizes, modules that crash.
+  # The built page in each engine, against a made-up Moonraker: each page, many window sizes, modules that crash.
+  # WebKit is the engine of Safari, and of every browser on an iPhone.
   browser:
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    # WebKit draws without a graphics card, about four times slower than the others.
+    timeout-minutes: 25
+    env:
+      BROWSER: ${{ matrix.browser }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -54,7 +62,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps --only-shell chromium
+      - run: npx playwright install --with-deps --only-shell "$BROWSER"
       - run: npm run test:browser
 
   # Breaks the logic in small ways. Fails when the unit tests notice too few of them (stryker.config.js).

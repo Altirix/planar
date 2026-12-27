@@ -9,7 +9,7 @@ import { build } from '../build.js'
 import { keeps, text, toolchanger, visit } from './moonraker.js'
 import { SIZES, sizes } from './sizes.js'
 
-const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT ?? 'playwright')
+const { [process.env.BROWSER ?? 'chromium']: chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT ?? 'playwright')
 const HOME = new URL('..', import.meta.url).pathname, out = join(mkdtempSync(join(tmpdir(), 'planar-')), 'dist')
 let browser
 before(async () => { build(join(HOME, 'planar.json'), out); browser = await chromium.launch() })
@@ -69,6 +69,20 @@ test('what is in a tool can be put right before the print', async () => {
     await page.click('.dlg >> text=Save')
     await page.waitForFunction(() => document.querySelector('.maps .has:not(.w)')?.textContent.includes('PLA'))
     assert.equal(await page.locator('.dlg footer .primary').textContent(), 'Print')
+    clean(page)
+})
+
+test('a file that was only just uploaded is checked again once it was read', async () => {
+    const m = idle(), full = m.answers['server.files.metadata']({ filename: 'tool_dock.gcode' }), list = m.answers['server.files.get_directory']
+    m.answers['server.files.get_directory'] = (p) => { const d = list(p); return { ...d, files: d.files.map(({ filename, size, modified }) => ({ filename, size, modified })) } }
+    const page = await files(m)
+    await page.click('[data-file="tool_dock.gcode"]')
+    await page.click('.pick >> text=Print…')
+    await text(page, '.dlg h2', 'tool_dock')
+    assert.equal(await page.locator('.maps .has').count(), 0)
+    m.tell('notify_metadata_update', { ...full, filename: 'tool_dock.gcode' })
+    await page.waitForSelector('.maps .has')
+    assert.equal(await page.locator('.dlg').count(), 1)
     clean(page)
 })
 

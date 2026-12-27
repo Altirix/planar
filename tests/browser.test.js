@@ -8,7 +8,7 @@ import { join } from 'node:path'
 import { build } from '../build.js'
 import { moonraker as printer, text, visit as open } from './moonraker.js'
 
-const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT ?? 'playwright')
+const { [process.env.BROWSER ?? 'chromium']: chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT ?? 'playwright')
 const HERE = new URL('.', import.meta.url).pathname
 const out = join(mkdtempSync(join(tmpdir(), 'planar-')), 'dist')
 let browser

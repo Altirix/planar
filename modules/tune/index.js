@@ -6,6 +6,8 @@ export async function all(el, planar) {
     const bar = h('span'), box = h('.tab'), root = h('.tune', bar, box)
     el.append(root)
     let run, on, key = '', list = []
+    // For homed() in run.js, whatever tab is open: what nobody watches is forgotten, and it would home again.
+    planar.watch({ toolhead: ['homed_axes'] }, () => {})
     const shake = (what) => (c) => what in c || '_' + what in c
     const own = [
         { id: 'bed', name: 'Bed', fits: () => planar.has('bed_mesh') || planar.has('bed_screws') || planar.has('screws_tilt_adjust'), show: page('./bed.js') },

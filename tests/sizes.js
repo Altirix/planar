@@ -31,10 +31,12 @@ function look() {
         return !e.parentElement.closest('svg')
     })
     const box = seen.map((e) => e.getBoundingClientRect())
+    // Firefox adds the padding to what may be scrolled, so the text itself decides.
+    const within = (e, r) => { const t = document.createRange(); t.selectNodeContents(e); const q = t.getBoundingClientRect(); return q.left >= r.left - 1 && q.right <= r.right + 1 }
     seen.forEach((e, i) => {
         const r = box[i]
         if (r.bottom > H + 1 || r.top < -1 || r.right > W + 1 || r.left < -1) out.add('off the screen: ' + name(e))
-        if (e.clientWidth && !e.matches('svg,input,canvas') && e.scrollWidth > e.clientWidth + 1 && !e.closest('.fname') && !(ellipsis(e) && e.clientWidth > 0.55 * e.scrollWidth)) out.add('text is cut: ' + name(e))
+        if (e.clientWidth && !e.matches('svg,input,canvas') && e.scrollWidth > e.clientWidth + 1 && !within(e, r) && !e.closest('.fname') && !(ellipsis(e) && e.clientWidth > 0.55 * e.scrollWidth)) out.add('text is cut: ' + name(e))
         if (e.matches('button:not(.block)') && (r.height < 27 || r.width < 24)) out.add(`small button ${Math.round(r.width)}x${Math.round(r.height)}: ` + name(e))
         for (let a = e.parentElement; a && a !== document.body; a = a.parentElement) {
             const s = getComputedStyle(a), q = a.getBoundingClientRect()

@@ -9,7 +9,7 @@ import { build } from '../build.js'
 import { text, toolchanger, visit } from './moonraker.js'
 import { SIZES, sizes } from './sizes.js'
 
-const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT ?? 'playwright')
+const { [process.env.BROWSER ?? 'chromium']: chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT ?? 'playwright')
 const HOME = new URL('..', import.meta.url).pathname, out = join(mkdtempSync(join(tmpdir(), 'planar-')), 'dist')
 let browser
 before(async () => { build(join(HOME, 'planar.json'), out); browser = await chromium.launch() })
@@ -72,6 +72,8 @@ test('shapers: the best one is picked, another can be, and it is saved for its a
     assert.match(m.scripts().at(-1), /^SET_INPUT_SHAPER SHAPER_TYPE_X=ei SHAPER_FREQ_X=[\d.]+ DAMPING_RATIO_X=0\.0674\nKEEP_INPUT_SHAPER\nSAVE_CALIBRATION$/)
     await page.click('[aria-label="Axis Y"]')
     await text(page, '.both1', 'Nothing measured yet')
+    // By now the page has let go of what only the bed reads.
+    await page.waitForTimeout(3300)
     await page.click('text=Measure Y')
     await settle(page)
     assert.equal(m.scripts().at(-1), 'AXES_SHAPER_CALIBRATION AXIS=Y')

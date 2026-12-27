@@ -6,8 +6,9 @@ Moonraker and replaces Mainsail and Fluidd. There is no config editor and no upd
 **State:** these work: the print page with camera, tools, heat, macros, move, fans, height, limits and console, files with
 the queue, macros with their variables, the G-code view, bed mesh and tuning, history, the machine page with the way of saved values to git, the questions Klipper
 asks, all printers on one page, changing the layout, filament units with Happy Hare or AFC, and going on with a print
-after a crash. Tested in Chromium with a made-up Moonraker that answers like a real one, and in the simulator with real
-Klipper. Not on a printer yet, not with a real filament unit, and not in Safari or Firefox.
+after a crash. Tested in Chromium, Firefox and WebKit (Safari's engine) with a made-up Moonraker that answers like a real
+one. In the simulator with real Klipper a print ran from the upload to the end, with a pause and a second tool. Not on a
+printer yet, and not with a real filament unit.
 
 ```sh
 node build.js planar.json dist   # Node 22, no packages to install. planar.json here is an example
@@ -79,7 +80,7 @@ own key in front of you.
 | `modules/` | The modules that come with Planar |
 | `nix/` | The package, the NixOS module and its test |
 | `build.js` | Checks everything and makes the folder to serve |
-| `tests/` | `unit/` for the logic. Else: layout, build, the page in Chromium with modules that crash, each page, eight printers, filament units, 35 window sizes |
+| `tests/` | `unit/` for the logic. Else: layout, build, the page in a browser with modules that crash, each page, eight printers, filament units, 35 window sizes |
 | `design/` | The clickable design: `python3 proto.py && node proto/snap.js` draws it into `project/`. Needs the fonts of deploy-page next to this repo |
 | `sim/` | Real Klipper and Moonraker with made-up heaters and tools. Its paths are still those of a cloud session |
 | `bench/` | How long Mainsail and a page take to open, with the findings in `notes.md` |
