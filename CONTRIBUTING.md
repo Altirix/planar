@@ -1,7 +1,8 @@
 # Contributing
 
 Every change goes to `main` through a pull request, one branch for each feature. When CI passes, it is squash merged,
-and the title of the pull request becomes the commit on `main`. GitHub allows no other way.
+and the title of the pull request becomes the commit on `main`. The rules for that
+are in `.github/ruleset.json`; GitHub reads its own copy, which the owner sets.
 
 ```sh
 npm ci                                      # once. These are tools for development, Planar itself has no packages
